@@ -1,0 +1,8 @@
+target/
+dist-native/
+web-portal/node_modules/
+web-portal/dist/
+*.mindrop.part
+*.mindrop.state
+.DS_Store
+Thumbs.db

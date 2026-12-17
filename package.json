@@ -1,0 +1,11 @@
+{
+  "name": "mindrop",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev:portal": "pnpm --dir web-portal dev",
+    "build:portal": "pnpm --dir web-portal build",
+    "build:native": "powershell -ExecutionPolicy Bypass -File scripts/build-release.ps1"
+  }
+}

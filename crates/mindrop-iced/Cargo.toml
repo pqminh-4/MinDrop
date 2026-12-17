@@ -1,0 +1,50 @@
+[package]
+name = "mindrop-iced"
+version.workspace = true
+edition = "2021"
+authors.workspace = true
+description = "MinDrop Native Iced 0.14 — Pure Rust P2P QUIC File Drop, Floating Edge Glass Shelf & QR Web Portal (MinDesign v2 Warp Sky-Teal)"
+build = "build.rs"
+
+[[bin]]
+name = "MinDrop"
+path = "src/main.rs"
+
+[dependencies]
+mindrop-core = { path = "../mindrop-core" }
+minstudio-ui = { path = "../../../MinDesign/crates/minstudio-ui" }
+iced = { version = "0.14", features = [
+    "wgpu",
+    "tiny-skia",
+    "canvas",
+    "svg",
+    "image",
+    "tokio",
+    "advanced",
+    "advanced-shaping",
+] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+tokio-util = "0.7"
+rfd = "0.15"
+arboard = "3.4"
+dirs = "6"
+chrono = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

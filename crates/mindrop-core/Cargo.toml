@@ -1,0 +1,65 @@
+[package]
+name = "mindrop-core"
+version.workspace = true
+description = "MinDrop Native Rust P2P Core (Iroh QUIC 50GB Streaming, BLAKE3, Web Share, Quick Tunnel)"
+edition = "2021"
+
+[lib]
+name = "mindrop_core"
+crate-type = ["rlib"]
+
+[dependencies]
+# P2P & Networking
+iroh = "1"
+mdns-sd = "0.13"
+local-ip-address = "0.6"
+
+# Async Runtime & Streams
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = "0.3"
+bytes = "1"
+
+# Web Share Portal (HTTP/WS + Embedded Mobile Portal + Streaming ZIP64)
+axum = { version = "0.8", features = ["ws"] }
+rust-embed = { version = "8", features = ["include-exclude"] }
+mime_guess = "2"
+crc32fast = "1"
+qrcode = "0.14"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+
+# Crypto & Hashing
+blake3 = "1"
+sha2 = "0.10"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+rand = "0.8"
+hex = "0.4"
+base64 = "0.22"
+
+# Storage & Serialization
+rusqlite = { version = "0.34", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6"
+hostname = "0.4"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
