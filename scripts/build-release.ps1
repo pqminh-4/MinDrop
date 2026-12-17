@@ -10,6 +10,7 @@ param(
     [switch]$SkipPortalBuild,
     [switch]$SkipTests,
     [switch]$SkipInstaller,
+    [switch]$Locked,
     [string]$Repo = "pqminh-4/MinDrop",
     [string]$CertPfxPath = "",
     [string]$CertPassword = ""
@@ -18,6 +19,17 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $Root
+
+function Invoke-SmokeTest {
+    param(
+        [Parameter(Mandatory = $true)][string]$ExePath,
+        [Parameter(Mandatory = $true)][string]$Label
+    )
+    $proc = Start-Process -FilePath $ExePath -ArgumentList "--smoke-test" -Wait -PassThru -NoNewWindow
+    if ($proc.ExitCode -ne 0) {
+        throw "$Label --smoke-test failed with exit code $($proc.ExitCode)"
+    }
+}
 
 # 1. Read canonical workspace version from root Cargo.toml
 $CargoRaw = [System.IO.File]::ReadAllText((Join-Path $Root "Cargo.toml"))
@@ -49,12 +61,17 @@ if (-not (Test-Path $PortalIndex)) {
     throw "Missing web-portal/dist/index.html — rust-embed requires built web-portal assets"
 }
 
+$LockArgs = @()
+if ($Locked) {
+    $LockArgs = @("--locked")
+}
+
 # 3. Run full Rust workspace clippy & tests
 if (-not $SkipTests) {
     Write-Host "==> [2/6] Running cargo clippy (-D warnings) & cargo test --workspace..." -ForegroundColor Cyan
-    cargo clippy --workspace --all-targets -- -D warnings
+    cargo clippy --workspace --all-targets @LockArgs -- -D warnings
     if ($LASTEXITCODE -ne 0) { throw "cargo clippy --workspace failed" }
-    cargo test --workspace
+    cargo test --workspace @LockArgs
     if ($LASTEXITCODE -ne 0) { throw "cargo test --workspace failed" }
 } else {
     Write-Host "==> [2/6] Skipping clippy & tests (-SkipTests set)" -ForegroundColor Yellow
@@ -62,7 +79,7 @@ if (-not $SkipTests) {
 
 # 4. Build release binaries (MinDrop.exe + MinSetup stub + SFX packager)
 Write-Host "==> [3/6] Building release binaries (mindrop-iced + mindrop-setup)..." -ForegroundColor Cyan
-cargo build --release -p mindrop-iced -p mindrop-setup
+cargo build --release @LockArgs -p mindrop-iced -p mindrop-setup
 if ($LASTEXITCODE -ne 0) { throw "cargo build --release failed" }
 
 $TargetRel = Join-Path $Root "target\release"
@@ -78,10 +95,8 @@ foreach ($bin in @($AppExe, $StubExe, $PackagerExe)) {
 
 # 5. Run headless smoke tests on compiled release binaries
 Write-Host "==> [4/6] Verifying release binaries (--smoke-test)..." -ForegroundColor Cyan
-& $AppExe --smoke-test
-if ($LASTEXITCODE -ne 0) { throw "MinDrop.exe --smoke-test failed" }
-& $StubExe --smoke-test
-if ($LASTEXITCODE -ne 0) { throw "mindrop-setup-stub.exe --smoke-test failed" }
+Invoke-SmokeTest -ExePath $AppExe -Label "MinDrop.exe"
+Invoke-SmokeTest -ExePath $StubExe -Label "mindrop-setup-stub.exe"
 
 # 6. Stage standalone Pure Rust portable folder (zero .NET / Avalonia DLLs)
 Write-Host "==> [5/6] Staging standalone Pure Rust payload in dist-native/win-x64..." -ForegroundColor Cyan
@@ -116,6 +131,9 @@ if (-not $SkipInstaller) {
         }
     }
 
+    # Verify the packed SFX installer stub boots cleanly in headless smoke-test mode
+    Invoke-SmokeTest -ExePath $SetupExe -Label $SetupFileName
+
     $SetupHash = (Get-FileHash -Path $SetupExe -Algorithm SHA256).Hash.ToLowerInvariant()
     $AppHash = (Get-FileHash -Path (Join-Path $StageDir "MinDrop.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
     $SetupSizeBytes = [int64](Get-Item $SetupExe).Length
@@ -126,12 +144,15 @@ if (-not $SkipInstaller) {
     $ShaContent = "$SetupHash  $SetupFileName`n$AppHash  win-x64/MinDrop.exe`n"
     [System.IO.File]::WriteAllText($ShaSumsPath, $ShaContent, $Utf8NoBom)
 
+    $NotesVi = "- MinDrop v$Version Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal): truyền P2P QUIC 50GB+ có Pause/Resume 2 chiều & kiểm tra dung lượng đĩa, Khay Kính nổi bám mép, Cổng QR Web 2 chiều đồng bộ tệp trực tiếp (RFC 5987, upload nối tiếp 4 MiB, kéo thả thư mục & Dark/Light), Quick Tunnel 4G/5G ghim SHA-256, Tự động Cập nhật trong ứng dụng & bộ cài Split-Hero MinSetup."
+    $NotesEn = "- MinDrop v$Version Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal): 50GB+ P2P QUIC transfers with 2-way Pause/Resume & disk pre-check, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987 Unicode filenames, 4 MiB resumable upload, folder drag-and-drop & Light/Dark theme), SHA-256 pinned 4G/5G Quick Tunnel, in-app SHA-256 Auto-Updater & Split-Hero MinSetup."
+
     $Manifest = [ordered]@{
         version             = $Version
         publishedAt         = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
         minSupportedVersion = "2.0.0"
-        notesVi             = "- MinDrop v$Version Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal): truyền P2P QUIC 50GB+ có Pause/Resume 2 chiều & kiểm tra dung lượng đĩa, Khay Kính nổi bám mép, Cổng QR Web 2 chiều đồng bộ tệp trực tiếp (hỗ trợ tên tiếng Việt RFC 5987, upload nối tiếp 4 MiB, kéo thả thư mục & Dark/Light), Quick Tunnel 4G/5G ghim SHA-256, Tự động Cập nhật trong ứng dụng & bộ cài Split-Hero MinSetup."
-        notesEn             = "- MinDrop v$Version Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal): 50GB+ P2P QUIC transfers with 2-way Pause/Resume & disk pre-check, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987 Unicode filenames, 4 MiB resumable upload, folder drag-and-drop & Light/Dark theme), SHA-256 pinned 4G/5G Quick Tunnel, in-app SHA-256 Auto-Updater & Split-Hero MinSetup."
+        notesVi             = $NotesVi
+        notesEn             = $NotesEn
         releasePageUrl      = "https://github.com/$Repo/releases/tag/v$Version"
         windowsX64          = [ordered]@{
             url       = "https://github.com/$Repo/releases/download/v$Version/$SetupFileName"
@@ -143,6 +164,32 @@ if (-not $SkipInstaller) {
     $ManifestPath = Join-Path $DistRoot "latest.json"
     [System.IO.File]::WriteAllText($ManifestPath, ($Manifest | ConvertTo-Json -Depth 4), $Utf8NoBom)
 
+    $ReleaseNotesPath = Join-Path $DistRoot "RELEASE_NOTES.md"
+    $ReleaseNotes = @"
+## MinDrop v$Version — Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal)
+
+### Điểm nổi bật (Tiếng Việt)
+$NotesVi
+
+### Highlights (English)
+$NotesEn
+
+---
+
+### Tệp đính kèm / Release Assets (Windows 10/11 x64)
+- **``$SetupFileName``** *(Khuyên dùng / Recommended — $SetupSizeMb MB)*: Bộ cài đặt 1 tệp thuần Rust **MinSetup** (LZMA2 + BLAKE3 + SHA-256), hỗ trợ cài 0-UAC cho người dùng hiện tại hoặc toàn máy, kèm trình gỡ cài đặt sạch.
+- **``MinDrop.exe``** *($AppSizeMb MB)*: Bản Portable đơn tệp thuần Rust (chạy ngay, không cần cài đặt).
+- **``SHA256SUMS.txt``**: Bảng mã kiểm tra toàn vẹn SHA-256.
+- **``latest.json``**: Manifest cho hệ thống Tự động Cập nhật trong ứng dụng.
+
+### SHA-256 Checksums
+``````text
+$SetupHash  $SetupFileName
+$AppHash  win-x64/MinDrop.exe
+``````
+"@
+    [System.IO.File]::WriteAllText($ReleaseNotesPath, $ReleaseNotes, $Utf8NoBom)
+
     Write-Host ""
     Write-Host "MINDROP PURE RUST RELEASE COMPLETE!" -ForegroundColor Green
     Write-Host "  Portable EXE : $StageDir\MinDrop.exe ($AppSizeMb MB)" -ForegroundColor Green
@@ -150,4 +197,5 @@ if (-not $SkipInstaller) {
     Write-Host "  SHA-256      : $SetupHash" -ForegroundColor DarkCyan
     Write-Host "  Checksums    : $ShaSumsPath" -ForegroundColor DarkCyan
     Write-Host "  Manifest     : $ManifestPath" -ForegroundColor DarkCyan
+    Write-Host "  ReleaseNotes : $ReleaseNotesPath" -ForegroundColor DarkCyan
 }

@@ -58,4 +58,10 @@ powershell -ExecutionPolicy Bypass -File scripts/build-release.ps1
 Đầu ra phát hành nằm trong `dist-native/`:
 - `dist-native/win-x64/MinDrop.exe` — Bản portable đơn tệp thuần Rust.
 - `dist-native/MinDrop_<version>_x64-setup.exe` — Bộ cài Split-Hero **MinSetup** (LZMA2 + BLAKE3 + SHA-256).
-- `dist-native/SHA256SUMS.txt` và `dist-native/latest.json`.
+- `dist-native/SHA256SUMS.txt`, `dist-native/latest.json` và `dist-native/RELEASE_NOTES.md`.
+
+### 4. Đóng gói & Phát hành tự động qua GitHub Actions
+Repo hoàn toàn tự chủ (`vendor/mindesign/` đã nhúng sẵn `minstudio-ui` + font). Để phát hành bản mới trên GitHub Actions:
+1. Cập nhật phiên bản trong `Cargo.toml` và `package.json`, commit và push lên `main`.
+2. Đẩy tag khớp phiên bản (`git tag -a v<version> -m "MinDrop v<version>" && git push origin v<version>`) hoặc chạy thủ công workflow **Release MinDrop Windows Installer (MinSetup)** trong tab **Actions**.
+3. GitHub Actions (`windows-latest`) sẽ tự động typecheck/build `web-portal`, chạy `cargo clippy -- -D warnings`, `cargo test --workspace`, đóng gói `MinSetup` SFX, kiểm tra chéo SHA-256 `latest.json` và xuất bản GitHub Release.

@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 mindrop-core = { path = "../mindrop-core" }
-minstudio-ui = { path = "../../../MinDesign/crates/minstudio-ui" }
+minstudio-ui = { path = "../../vendor/mindesign/crates/minstudio-ui" }
 iced = { version = "0.14", features = [
     "wgpu",
     "tiny-skia",

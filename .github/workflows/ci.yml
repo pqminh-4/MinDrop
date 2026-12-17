@@ -1,0 +1,79 @@
+name: MinDrop Native CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify-native-rust:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout MinDrop
+        uses: actions/checkout@v4
+
+      - name: Validate PowerShell release script AST
+        shell: pwsh
+        run: |
+          $errs = $null
+          $toks = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "scripts/build-release.ps1").Path, [ref]$toks, [ref]$errs
+          )
+          if ($errs.Count -gt 0) {
+            throw "PowerShell syntax error in scripts/build-release.ps1: $($errs[0].Message)"
+          }
+          Write-Host "PowerShell AST OK: scripts/build-release.ps1"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+          cache-dependency-path: web-portal/pnpm-lock.yaml
+
+      - name: Typecheck & Build web-portal FIRST (for rust-embed in mindrop-core)
+        shell: pwsh
+        working-directory: web-portal
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec tsc --noEmit
+          pnpm run build
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Lint, Test & Build Pure Rust Workspace (mindrop-core, mindrop-iced, mindrop-setup)
+        shell: pwsh
+        run: |
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cargo test --workspace --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          cargo build --release --locked -p mindrop-iced -p mindrop-setup
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $p1 = Start-Process -FilePath ".\target\release\MinDrop.exe" -ArgumentList "--smoke-test" -Wait -PassThru -NoNewWindow
+          if ($p1.ExitCode -ne 0) { throw "MinDrop.exe --smoke-test failed (exit $($p1.ExitCode))" }
+
+          $p2 = Start-Process -FilePath ".\target\release\mindrop-setup-stub.exe" -ArgumentList "--smoke-test" -Wait -PassThru -NoNewWindow
+          if ($p2.ExitCode -ne 0) { throw "mindrop-setup-stub.exe --smoke-test failed (exit $($p2.ExitCode))" }

@@ -3627,7 +3627,7 @@ dependencies = [
 
 [[package]]
 name = "mindrop-core"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -3668,7 +3668,7 @@ dependencies = [
 
 [[package]]
 name = "mindrop-iced"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "arboard",
  "chrono",
@@ -3688,7 +3688,7 @@ dependencies = [
 
 [[package]]
 name = "mindrop-setup"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "blake3",
  "dirs",

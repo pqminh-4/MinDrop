@@ -1,0 +1,126 @@
+name: Release MinDrop Windows Installer (MinSetup)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.0.1; leave empty to use Cargo.toml version)'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark release as pre-release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout MinDrop
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve & Verify Cargo.toml version matches Release tag
+        id: meta
+        shell: pwsh
+        run: |
+          $cargo = Get-Content Cargo.toml -Raw
+          if ($cargo -match '(?m)^version\s*=\s*"([^"]+)"') {
+            $ver = $Matches[1]
+          } else {
+            throw "Failed parsing workspace version from Cargo.toml"
+          }
+
+          $expectedTag = "v$ver"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $inputTag = "${{ inputs.tag }}".Trim()
+            $tag = if ([string]::IsNullOrWhiteSpace($inputTag)) { $expectedTag } else { $inputTag }
+          } else {
+            $tag = "${{ github.ref_name }}"
+          }
+
+          if ($tag -ne $expectedTag) {
+            throw "Release tag '$tag' does not match Cargo.toml workspace version '$expectedTag'!"
+          }
+
+          Write-Host "Verified release version: $ver (tag: $tag)"
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+          cache-dependency-path: web-portal/pnpm-lock.yaml
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build web-portal, lint, test & pack Split-Hero MinSetup installer
+        shell: pwsh
+        run: |
+          .\scripts\build-release.ps1 -Repo "${{ github.repository }}" -Locked
+
+      - name: Cross-verify latest.json SHA-256 against packaged installer
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          $setupPath = "dist-native/MinDrop_${ver}_x64-setup.exe"
+          $manifest = Get-Content "dist-native/latest.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+          $actualHash = (Get-FileHash -Path $setupPath -Algorithm SHA256).Hash.ToLowerInvariant()
+
+          if ($manifest.version -ne $ver) {
+            throw "latest.json version mismatch: expected $ver, got $($manifest.version)"
+          }
+          if ($manifest.windowsX64.sha256 -ne $actualHash) {
+            throw "latest.json sha256 mismatch: expected $actualHash, got $($manifest.windowsX64.sha256)"
+          }
+          Write-Host "Cross-verification OK: v$ver ($actualHash)"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindrop-windows-x64-${{ steps.meta.outputs.tag }}
+          retention-days: 14
+          path: |
+            dist-native/MinDrop_*_x64-setup.exe
+            dist-native/win-x64/MinDrop.exe
+            dist-native/SHA256SUMS.txt
+            dist-native/latest.json
+            dist-native/RELEASE_NOTES.md
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "MinDrop ${{ steps.meta.outputs.tag }} (Pure Rust Native)"
+          body_path: dist-native/RELEASE_NOTES.md
+          prerelease: ${{ inputs.prerelease == true }}
+          make_latest: ${{ inputs.prerelease != true }}
+          files: |
+            dist-native/MinDrop_*_x64-setup.exe
+            dist-native/win-x64/MinDrop.exe
+            dist-native/SHA256SUMS.txt
+            dist-native/latest.json
