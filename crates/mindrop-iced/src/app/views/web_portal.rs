@@ -4,10 +4,10 @@ use minstudio_ui::fonts::{
     DISPLAY_BOLD, DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
 use minstudio_ui::theme::{
-    badge_pill_style, ghost_btn_style, glass_card_style, glass_elevated_style, glass_input_style,
-    glass_progress_style, inset_box_style, primary_btn_style, StudioTheme,
+    badge_pill_style, ghost_btn_style, glass_input_style, glass_progress_style, inset_box_style,
+    primary_btn_style, tactile_slab_style, tactile_white_cta_style, StudioTheme,
 };
-use minstudio_ui::widgets::{metric_tile, section_heading};
+use minstudio_ui::widgets::section_heading;
 
 use crate::app::format::{format_bytes, format_countdown_ms, truncate_middle};
 use crate::app::state::{Message, MinDropApp};
@@ -176,8 +176,8 @@ impl MinDropApp {
                     .font(UI_SEMIBOLD)
                     .size(12.0),
                 )
-                .padding(Padding::from([9, 14]))
-                .style(primary_btn_style(t))
+                .padding(Padding::from([10, 18]))
+                .style(tactile_white_cta_style(t))
                 .on_press_maybe((!self.web_busy).then_some(Message::SyncWebShareFiles)),
                 button(
                     text(if self.is_vi { "Áp dụng cài đặt mới" } else { "Restart Session" })
@@ -211,8 +211,8 @@ impl MinDropApp {
                     .font(UI_SEMIBOLD)
                     .size(12.5),
                 )
-                .padding(Padding::from([10, 18]))
-                .style(primary_btn_style(t))
+                .padding(Padding::from([10, 20]))
+                .style(tactile_white_cta_style(t))
                 .on_press_maybe((!self.web_busy).then_some(Message::StartWebShare)),
                 text(if self.is_vi {
                     format!("Sẽ chia sẻ {} mục trong khay xếp.", self.staged.len())
@@ -232,8 +232,8 @@ impl MinDropApp {
 
         let config_card = container(config_col)
             .width(Length::Fill)
-            .padding(18)
-            .style(glass_card_style(t));
+            .padding(20)
+            .style(tactile_slab_style(t, false));
 
         // 2. Push Text to Connected Phone Browsers Card
         let push_text_card = container(
@@ -274,8 +274,8 @@ impl MinDropApp {
             .spacing(10),
         )
         .width(Length::Fill)
-        .padding(18)
-        .style(glass_card_style(t));
+        .padding(20)
+        .style(tactile_slab_style(t, false));
 
         // 3. Right Column: Live QR Studio Pass + Live Session Counters & Shared File List
         let qr_panel = self.view_web_qr_studio_panel(t);
@@ -539,26 +539,35 @@ impl MinDropApp {
                     .padding(Padding::from([8, 10]))
                     .style(inset_box_style(t)),
                 )
-                .push(
+                .push({
+                    let mini_metric = |val: String, lbl: &'static str| {
+                        container(
+                            column![
+                                text(val).font(MONO_BOLD).size(16.0).color(t.accent_text),
+                                text(lbl).font(UI_MEDIUM).size(10.5).color(t.text_secondary),
+                            ]
+                            .spacing(2),
+                        )
+                        .width(Length::Fill)
+                        .padding(Padding::from([9, 10]))
+                        .style(inset_box_style(t))
+                    };
                     row![
-                        metric_tile(
-                            t,
+                        mini_metric(
                             info.shared_files.len().to_string(),
                             if self.is_vi { "Tệp chia sẻ" } else { "Shared" },
                         ),
-                        metric_tile(
-                            t,
+                        mini_metric(
                             info.download_count.to_string(),
                             if self.is_vi { "Lượt tải" } else { "Downloads" },
                         ),
-                        metric_tile(
-                            t,
+                        mini_metric(
                             info.upload_count.to_string(),
                             if self.is_vi { "Đã nhận lên" } else { "Uploads" },
                         ),
                     ]
-                    .spacing(8),
-                );
+                    .spacing(8)
+                });
 
             if !info.shared_files.is_empty() {
                 let mut files_col = column![
@@ -639,8 +648,8 @@ impl MinDropApp {
         let _ = DISPLAY_SEMIBOLD;
         container(col)
             .width(Length::Fill)
-            .padding(18)
-            .style(glass_elevated_style(t))
+            .padding(20)
+            .style(tactile_slab_style(t, true))
             .into()
     }
 }

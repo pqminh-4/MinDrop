@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* MinDesign v2 — MinDrop Signature Aurora (Warp Sky-Teal: #38BDF8 -> #10B981 -> #34D399) */
+/* MinDesign v3.2 — MinDrop Option 4: Tactile Aurora Glass · Warp Sky-Teal (#38BDF8 -> #10B981 -> #34D399) */
 :root {
   --ms-accent-from: #38BDF8;
   --ms-accent-to: #10B981;
@@ -9,8 +9,16 @@
   --ms-canvas: #040711;
   --ms-fg: #F8FAFF;
   --ms-fg-muted: #94A3B8;
-  --ms-glass-blur: 32px;
-  --ms-glass-sat: 205%;
+  --ms-specular-top: rgba(255, 255, 255, 0.58);
+  --ms-border-hairline: rgba(255, 255, 255, 0.20);
+  --ms-border-strong: rgba(255, 255, 255, 0.38);
+  --ms-blur-card: 18px;
+  --ms-glass-blur: 14px;
+  --ms-glass-menu-blur: 56px;
+  --ms-glass-sat: 190%;
+  --ms-glass-tint: 0.24;
+  --ms-menu-frost: 0.91;
+  --ms-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 html.light {
@@ -18,6 +26,9 @@ html.light {
   --ms-fg: #0F172A;
   --ms-fg-muted: #475569;
   --ms-accent-text: #0284C7;
+  --ms-specular-top: rgba(255, 255, 255, 1.0);
+  --ms-border-hairline: rgba(15, 42, 92, 0.14);
+  --ms-border-strong: rgba(255, 255, 255, 0.88);
 }
 
 @layer base {
@@ -42,73 +53,153 @@ html.light {
   }
 }
 
+/* MinDesign v3.2 Option 4 — Detached Sculptural 3D Crystal Slab */
+.ms-tactile-slab,
 .glass-panel {
+  position: relative;
   background: linear-gradient(
-    148deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(22, 34, 66, 0.44) 44%,
-    rgba(10, 17, 36, 0.62) 100%
+    150deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(19, 28, 52, 0.48) 38%,
+    rgba(10, 16, 34, 0.62) 82%,
+    color-mix(in srgb, var(--ms-accent-from) 22%, rgba(10, 16, 34, 0.66)) 100%
   );
-  backdrop-filter: blur(var(--ms-glass-blur)) saturate(var(--ms-glass-sat));
-  -webkit-backdrop-filter: blur(var(--ms-glass-blur)) saturate(var(--ms-glass-sat));
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-top-color: rgba(255, 255, 255, 0.42);
+  border: 1.25px solid color-mix(in srgb, var(--ms-specular-top) 86%, transparent);
+  border-radius: 24px;
   box-shadow:
-    0 24px 56px -14px rgba(0, 0, 0, 0.68),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 0 22px rgba(56, 189, 248, 0.08);
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.68),
+    inset 1px 0 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1.5px 0 0 color-mix(in srgb, var(--ms-accent-from) 46%, transparent),
+    0 28px 72px -18px rgba(0, 0, 0, 0.80),
+    0 12px 34px -10px color-mix(in srgb, var(--ms-accent-from) 32%, transparent);
+  backdrop-filter: blur(calc(var(--ms-blur-card) + 8px)) saturate(1.85) brightness(1.08);
+  -webkit-backdrop-filter: blur(calc(var(--ms-blur-card) + 8px)) saturate(1.85) brightness(1.08);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, box-shadow 260ms ease;
 }
 
+.ms-tactile-slab:hover {
+  border-color: var(--ms-specular-top);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.82),
+    inset 0 -1.5px 0 0 color-mix(in srgb, var(--ms-accent-to) 56%, transparent),
+    0 32px 78px -16px rgba(0, 0, 0, 0.84),
+    0 14px 38px -8px color-mix(in srgb, var(--ms-accent-from) 42%, transparent);
+}
+
+html.light .ms-tactile-slab,
 html.light .glass-panel {
   background: linear-gradient(
-    148deg,
-    rgba(255, 255, 255, 0.86) 0%,
-    rgba(241, 248, 253, 0.78) 54%,
-    rgba(232, 245, 248, 0.84) 100%
+    150deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(246, 250, 255, 0.78) 54%,
+    color-mix(in srgb, var(--ms-accent-from) 14%, rgba(238, 246, 255, 0.86)) 100%
   );
-  border: 1px solid rgba(15, 23, 42, 0.11);
-  border-top-color: rgba(255, 255, 255, 0.9);
+  border: 1.25px solid rgba(15, 42, 92, 0.13);
+  border-top-color: rgba(255, 255, 255, 0.96);
   box-shadow:
-    0 18px 42px -14px rgba(15, 23, 42, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 1.0),
+    inset 0 -1.5px 0 0 color-mix(in srgb, var(--ms-accent-from) 28%, transparent),
+    0 24px 60px -16px rgba(15, 45, 95, 0.22),
+    0 8px 26px -8px color-mix(in srgb, var(--ms-accent-from) 24%, transparent);
+}
+
+/* MinDesign v3.2 Option 4 — Iconic Glowing Solid-White Primary CTA Pill */
+.ms-tactile-white-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EDF5FF 100%);
+  color: #0B1224;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  font-weight: 600;
+  box-shadow:
+    0 12px 32px -6px color-mix(in srgb, var(--ms-accent-from) 52%, transparent),
+    0 4px 14px -2px rgba(255, 255, 255, 0.35);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, filter 180ms ease;
+}
+
+.ms-tactile-white-cta:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 16px 38px -6px color-mix(in srgb, var(--ms-accent-from) 68%, transparent),
+    0 6px 20px -2px rgba(255, 255, 255, 0.48);
+}
+
+.ms-tactile-white-cta:active:not(:disabled) {
+  transform: translateY(0px) scale(0.985);
+}
+
+.ms-tactile-white-cta:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+html.light .ms-tactile-white-cta {
+  background: linear-gradient(180deg, #101A33 0%, #091022 100%);
+  color: #F8FAFF;
+  border-color: color-mix(in srgb, var(--ms-accent-from) 65%, transparent);
+  box-shadow:
+    0 12px 28px -8px rgba(15, 45, 95, 0.38),
+    0 4px 16px -4px color-mix(in srgb, var(--ms-accent-from) 38%, transparent);
+}
+
+.glass-menu-expanded {
+  background: rgba(11, 16, 30, var(--ms-menu-frost));
+  backdrop-filter: blur(var(--ms-glass-menu-blur)) saturate(210%);
+  -webkit-backdrop-filter: blur(var(--ms-glass-menu-blur)) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-top-color: rgba(255, 255, 255, 0.48);
+}
+
+html.light .glass-menu-expanded {
+  background: rgba(244, 249, 253, var(--ms-menu-frost));
+  border: 1px solid rgba(15, 23, 42, 0.14);
 }
 
 .glass-item {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 html.light .glass-item {
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(15, 23, 42, 0.09);
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(15, 23, 42, 0.10);
 }
 
 .glass-input {
-  background: rgba(2, 6, 23, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(4, 9, 22, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #F8FAFF;
 }
 
 html.light .glass-input {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
   border: 1px solid rgba(15, 23, 42, 0.14);
   color: #0F172A;
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .ms-tactile-slab,
   .glass-panel {
     background: #101829;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border-color: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.18);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
   }
+  html.light .ms-tactile-slab,
   html.light .glass-panel {
     background: #FFFFFF;
     border-color: rgba(15, 23, 42, 0.14);
   }
 }
 
-.tabular {
+.tabular,
+.ms-font-mono-num {
+  font-family: var(--ms-font-mono);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 1, "tnum" 1;
 }

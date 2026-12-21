@@ -9,7 +9,8 @@ use minstudio_ui::fonts::{
 use minstudio_ui::shaders::aurora_backdrop;
 use minstudio_ui::theme::{
     badge_pill_style, ghost_btn_style, glass_card_style, glass_progress_style,
-    glass_scrollable_style, inset_box_style, primary_btn_style, window_shell_style, StudioTheme,
+    glass_scrollable_style, inset_box_style, primary_btn_style, tactile_slab_style,
+    tactile_white_cta_style, window_shell_style, StudioTheme,
 };
 use minstudio_ui::widgets::h_divider;
 
@@ -210,7 +211,7 @@ impl MinDropApp {
                 .center_x(Length::Fill)
                 .center_y(Length::Fill)
                 .padding(12)
-                .style(glass_card_style(t))
+                .style(tactile_slab_style(t, false))
                 .into()
         } else if self.staged.is_empty() {
             container(
@@ -239,8 +240,8 @@ impl MinDropApp {
                             .font(UI_SEMIBOLD)
                             .size(11.5),
                     )
-                    .padding(Padding::from([7, 14]))
-                    .style(primary_btn_style(t))
+                    .padding(Padding::from([8, 16]))
+                    .style(tactile_white_cta_style(t))
                     .on_press(Message::PickFiles),
                 ]
                 .spacing(10)
@@ -356,7 +357,7 @@ impl MinDropApp {
             )
             .width(Length::Fill)
             .padding(Padding::from([8, 6]))
-            .style(primary_btn_style(t))
+            .style(tactile_white_cta_style(t))
             .on_press(Message::ShelfOpenInlineQr),
             button(
                 text("Clipboard")
@@ -425,7 +426,7 @@ impl MinDropApp {
                     .spacing(5),
                 )
                 .padding(Padding::from([8, 10]))
-                .style(glass_card_style(t)),
+                .style(tactile_slab_style(t, false)),
             );
         }
 

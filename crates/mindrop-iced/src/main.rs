@@ -5,7 +5,7 @@ mod engine;
 mod platform;
 
 use app::MinDropApp;
-use minstudio_ui::{AppId, StudioTheme, ThemeMode};
+use minstudio_ui::{AppId, LayoutPreset, StudioTheme, ThemeMode};
 
 fn main() -> iced::Result {
     let _ = tracing_subscriber::fmt()
@@ -15,11 +15,11 @@ fn main() -> iced::Result {
     let args: Vec<String> = std::env::args().collect();
 
     if args.iter().any(|a| a == "--smoke-test") {
-        for mode in [
-            ThemeMode::ObsidianAurora,
-            ThemeMode::LuminousPearl,
-            ThemeMode::OpticalLite,
-        ] {
+        let preset = LayoutPreset::default_for_app(AppId::MinDrop);
+        assert_eq!(preset, LayoutPreset::TactileAurora);
+        let initial_dock = preset.initial_dock_state();
+        assert!(!initial_dock.pinned && initial_dock.width > 0.0);
+        for mode in ThemeMode::ALL {
             let t = StudioTheme::new(AppId::MinDrop, mode, None);
             assert_eq!(t.palette.app, AppId::MinDrop);
         }
@@ -30,8 +30,9 @@ fn main() -> iced::Result {
         let (pos, sz) = platform::compute_shelf_snap_geometry("right", false, Some(1.0));
         assert!(sz.width > 0.0 && sz.height > 0.0 && pos.x >= 0.0);
         println!(
-            "mindrop-iced v{} smoke-test OK: AppId::MinDrop (Warp Sky-Teal) x 3 modes + {} embedded fonts + icon + edge-snap.",
+            "mindrop-iced v{} smoke-test OK: AppId::MinDrop (Warp Sky-Teal) x 5 modes · MinDesign v3.2 Option 4 ({}) + {} embedded fonts + icon + edge-snap.",
             env!("CARGO_PKG_VERSION"),
+            preset.label_en(),
             minstudio_ui::fonts::ALL_FONT_BYTES.len()
         );
         return Ok(());
@@ -55,6 +56,7 @@ fn main() -> iced::Result {
     )
     .title(MinDropApp::title)
     .theme(MinDropApp::theme)
+    .style(MinDropApp::style)
     .subscription(MinDropApp::subscription)
     .default_font(minstudio_ui::fonts::UI_REGULAR)
     .antialiasing(true);

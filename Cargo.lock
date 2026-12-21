@@ -2655,8 +2655,6 @@ dependencies = [
 [[package]]
 name = "iced_wgpu"
 version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff144a999b0ca0f8a10257934500060240825c42e950ec0ebee9c8ae30561c13"
 dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
@@ -2691,8 +2689,6 @@ dependencies = [
 [[package]]
 name = "iced_winit"
 version = "0.14.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7589888c8e951899cc688247a69933bb7a0511f0b4b2e122ac3fcd5dacb37f72"
 dependencies = [
  "iced_debug",
  "iced_program",
@@ -3627,7 +3623,7 @@ dependencies = [
 
 [[package]]
 name = "mindrop-core"
-version = "2.0.1"
+version = "2.1.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -3668,7 +3664,7 @@ dependencies = [
 
 [[package]]
 name = "mindrop-iced"
-version = "2.0.1"
+version = "2.1.0"
 dependencies = [
  "arboard",
  "chrono",
@@ -3688,7 +3684,7 @@ dependencies = [
 
 [[package]]
 name = "mindrop-setup"
-version = "2.0.1"
+version = "2.1.0"
 dependencies = [
  "blake3",
  "dirs",
@@ -3736,6 +3732,7 @@ dependencies = [
  "bytemuck",
  "iced",
  "minstudio-tokens",
+ "raw-window-handle",
  "windows-sys 0.59.0",
 ]
 

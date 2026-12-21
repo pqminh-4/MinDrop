@@ -2,23 +2,26 @@ use chrono::{Local, TimeZone};
 use minstudio_ui::ThemeMode;
 
 pub fn next_theme_mode(mode: ThemeMode) -> ThemeMode {
-    match mode {
-        ThemeMode::ObsidianAurora => ThemeMode::LuminousPearl,
-        ThemeMode::LuminousPearl => ThemeMode::OpticalLite,
-        ThemeMode::OpticalLite => ThemeMode::ObsidianAurora,
-    }
+    mode.next()
 }
 
 pub fn theme_mode_from_str(raw: &str) -> ThemeMode {
     match raw.trim().to_ascii_lowercase().as_str() {
-        "frost" | "pearl" | "light" => ThemeMode::LuminousPearl,
+        "vision" | "vision_glass" | "visionglass" => ThemeMode::VisionGlass,
+        "vision_light" | "vision_glass_light" | "visionglasslight" | "mist" => {
+            ThemeMode::VisionGlassLight
+        }
+        "obsidian" | "obsidian_aurora" | "dark" => ThemeMode::ObsidianAurora,
+        "frost" | "pearl" | "light" | "luminous_pearl" => ThemeMode::LuminousPearl,
         "lite" | "optical_lite" => ThemeMode::OpticalLite,
-        _ => ThemeMode::ObsidianAurora,
+        _ => ThemeMode::VisionGlass,
     }
 }
 
 pub fn theme_mode_to_str(mode: ThemeMode) -> &'static str {
     match mode {
+        ThemeMode::VisionGlass => "vision_glass",
+        ThemeMode::VisionGlassLight => "vision_glass_light",
         ThemeMode::ObsidianAurora => "obsidian",
         ThemeMode::LuminousPearl => "frost",
         ThemeMode::OpticalLite => "lite",
@@ -129,19 +132,19 @@ mod tests {
     use minstudio_ui::{AppId, StudioTheme};
 
     #[test]
-    fn cycles_and_serializes_all_three_mindesign_modes_for_mindrop() {
-        let m1 = next_theme_mode(ThemeMode::ObsidianAurora);
-        assert_eq!(m1, ThemeMode::LuminousPearl);
+    fn cycles_and_serializes_all_five_mindesign_modes_for_mindrop() {
+        let m1 = next_theme_mode(ThemeMode::VisionGlass);
+        assert_eq!(m1, ThemeMode::VisionGlassLight);
         let m2 = next_theme_mode(m1);
-        assert_eq!(m2, ThemeMode::OpticalLite);
+        assert_eq!(m2, ThemeMode::ObsidianAurora);
         let m3 = next_theme_mode(m2);
-        assert_eq!(m3, ThemeMode::ObsidianAurora);
+        assert_eq!(m3, ThemeMode::LuminousPearl);
+        let m4 = next_theme_mode(m3);
+        assert_eq!(m4, ThemeMode::OpticalLite);
+        let m5 = next_theme_mode(m4);
+        assert_eq!(m5, ThemeMode::VisionGlass);
 
-        for mode in [
-            ThemeMode::ObsidianAurora,
-            ThemeMode::LuminousPearl,
-            ThemeMode::OpticalLite,
-        ] {
+        for mode in ThemeMode::ALL {
             let s = theme_mode_to_str(mode);
             assert_eq!(theme_mode_from_str(s), mode);
             let st = StudioTheme::new(AppId::MinDrop, mode, None);

@@ -1,14 +1,14 @@
-use iced::widget::{button, column, container, progress_bar, row, text, text_input, Space};
+use iced::widget::{button, column, container, progress_bar, row, slider, text, text_input, Space};
 use iced::{Alignment, Element, Length, Padding};
 use minstudio_ui::fonts::{
     DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
 use minstudio_ui::theme::{
-    badge_pill_style, ghost_btn_style, glass_card_style, glass_input_style, glass_progress_style,
-    inset_box_style, primary_btn_style, StudioTheme,
+    badge_pill_style, ghost_btn_style, glass_input_style, glass_progress_style, glass_slider_style,
+    inset_box_style, tactile_slab_style, tactile_white_cta_style, StudioTheme,
 };
 use minstudio_ui::widgets::section_heading;
-use minstudio_ui::ThemeMode;
+use minstudio_ui::{BackdropBlurMode, GlassSettings, LayoutPreset, ThemeMode};
 
 use crate::app::format::{format_bytes, truncate_middle};
 use crate::app::state::{Message, MinDropApp};
@@ -69,29 +69,76 @@ impl MinDropApp {
                 .spacing(10)
                 .align_y(Alignment::Center),
                 row![
+                    text(if self.is_vi { "Kiến trúc UI:" } else { "Layout Preset:" })
+                        .font(UI_MEDIUM)
+                        .size(12.0)
+                        .color(t.text_secondary)
+                        .width(Length::Fixed(140.0)),
+                    container(
+                        text(if self.is_vi {
+                            format!(
+                                "Option 4 · {} (MinDesign v3.2)",
+                                LayoutPreset::TactileAurora.label_vi()
+                            )
+                        } else {
+                            format!(
+                                "Option 4 · {} (MinDesign v3.2)",
+                                LayoutPreset::TactileAurora.label_en()
+                            )
+                        })
+                        .font(MONO_BOLD)
+                        .size(10.5)
+                        .color(t.accent_text),
+                    )
+                    .padding(Padding::from([5, 12]))
+                    .style(badge_pill_style(
+                        t.accent_soft,
+                        t.accent_border,
+                        t.accent_text,
+                    )),
+                ]
+                .spacing(8)
+                .align_y(Alignment::Center),
+                row![
                     text(if self.is_vi { "Giao diện:" } else { "Theme Mode:" })
                         .font(UI_MEDIUM)
                         .size(12.0)
                         .color(t.text_secondary)
                         .width(Length::Fixed(140.0)),
-                    button(text("Obsidian Aurora").font(UI_MEDIUM).size(11.5))
-                        .padding(Padding::from([7, 12]))
+                    button(text("Vision Glass").font(UI_MEDIUM).size(11.0))
+                        .padding(Padding::from([6, 10]))
+                        .style(ghost_btn_style(
+                            t,
+                            self.theme_mode == ThemeMode::VisionGlass,
+                            9.0,
+                        ))
+                        .on_press(Message::SetThemeMode(ThemeMode::VisionGlass)),
+                    button(text("Vision Mist").font(UI_MEDIUM).size(11.0))
+                        .padding(Padding::from([6, 10]))
+                        .style(ghost_btn_style(
+                            t,
+                            self.theme_mode == ThemeMode::VisionGlassLight,
+                            9.0,
+                        ))
+                        .on_press(Message::SetThemeMode(ThemeMode::VisionGlassLight)),
+                    button(text("Obsidian").font(UI_MEDIUM).size(11.0))
+                        .padding(Padding::from([6, 10]))
                         .style(ghost_btn_style(
                             t,
                             self.theme_mode == ThemeMode::ObsidianAurora,
                             9.0,
                         ))
                         .on_press(Message::SetThemeMode(ThemeMode::ObsidianAurora)),
-                    button(text("Luminous Pearl").font(UI_MEDIUM).size(11.5))
-                        .padding(Padding::from([7, 12]))
+                    button(text("Pearl").font(UI_MEDIUM).size(11.0))
+                        .padding(Padding::from([6, 10]))
                         .style(ghost_btn_style(
                             t,
                             self.theme_mode == ThemeMode::LuminousPearl,
                             9.0,
                         ))
                         .on_press(Message::SetThemeMode(ThemeMode::LuminousPearl)),
-                    button(text("Optical Lite").font(UI_MEDIUM).size(11.5))
-                        .padding(Padding::from([7, 12]))
+                    button(text("Lite").font(UI_MEDIUM).size(11.0))
+                        .padding(Padding::from([6, 10]))
                         .style(ghost_btn_style(
                             t,
                             self.theme_mode == ThemeMode::OpticalLite,
@@ -99,7 +146,114 @@ impl MinDropApp {
                         ))
                         .on_press(Message::SetThemeMode(ThemeMode::OpticalLite)),
                 ]
-                .spacing(8)
+                .spacing(6)
+                .align_y(Alignment::Center),
+                row![
+                    text(if self.is_vi { "Kính mờ:" } else { "Glass Preset:" })
+                        .font(UI_MEDIUM)
+                        .size(12.0)
+                        .color(t.text_secondary)
+                        .width(Length::Fixed(140.0)),
+                    button(
+                        text(if self.is_vi { "Siêu trong" } else { "Ultra Clear" })
+                            .font(UI_MEDIUM)
+                            .size(11.0),
+                    )
+                    .padding(Padding::from([6, 10]))
+                    .style(ghost_btn_style(
+                        t,
+                        matches!(self.glass.blur_mode, BackdropBlurMode::ClearGlass),
+                        9.0,
+                    ))
+                    .on_press(Message::ApplyGlassSettings(GlassSettings::clear())),
+                    button(
+                        text(if self.is_vi { "Cân bằng" } else { "Balanced" })
+                            .font(UI_MEDIUM)
+                            .size(11.0),
+                    )
+                    .padding(Padding::from([6, 10]))
+                    .style(ghost_btn_style(
+                        t,
+                        matches!(self.glass.blur_mode, BackdropBlurMode::Win11Acrylic)
+                            && (self.glass.backdrop_frost - 0.24).abs() < 0.05,
+                        9.0,
+                    ))
+                    .on_press(Message::ApplyGlassSettings(GlassSettings::balanced())),
+                    button(
+                        text(if self.is_vi { "Mờ sâu" } else { "Deep Frosted" })
+                            .font(UI_MEDIUM)
+                            .size(11.0),
+                    )
+                    .padding(Padding::from([6, 10]))
+                    .style(ghost_btn_style(
+                        t,
+                        matches!(self.glass.blur_mode, BackdropBlurMode::Win11Acrylic)
+                            && self.glass.backdrop_frost > 0.55,
+                        9.0,
+                    ))
+                    .on_press(Message::ApplyGlassSettings(GlassSettings::frosted())),
+                    Space::new().width(Length::Fill),
+                    button(
+                        text(if matches!(self.glass.blur_mode, BackdropBlurMode::ClearGlass) {
+                            "ClearGlass (0-Blur)"
+                        } else {
+                            "Win11 Acrylic"
+                        })
+                        .font(MONO_MEDIUM)
+                        .size(10.5),
+                    )
+                    .padding(Padding::from([6, 10]))
+                    .style(ghost_btn_style(t, true, 9.0))
+                    .on_press(Message::SetBackdropBlurMode(self.glass.blur_mode.toggle())),
+                ]
+                .spacing(6)
+                .align_y(Alignment::Center),
+                row![
+                    text(if self.is_vi { "Độ mờ nền:" } else { "Backdrop Frost:" })
+                        .font(UI_MEDIUM)
+                        .size(12.0)
+                        .color(t.text_secondary)
+                        .width(Length::Fixed(140.0)),
+                    slider(
+                        0.0_f32..=1.0_f32,
+                        self.glass.backdrop_frost,
+                        Message::SetBackdropFrost,
+                    )
+                    .step(0.01_f32)
+                    .width(Length::Fill)
+                    .style(glass_slider_style(t)),
+                    text(format!("{}%", (self.glass.backdrop_frost * 100.0).round() as u32))
+                        .font(MONO_BOLD)
+                        .size(11.0)
+                        .color(t.accent_text)
+                        .width(Length::Fixed(44.0)),
+                ]
+                .spacing(10)
+                .align_y(Alignment::Center),
+                row![
+                    text(if self.is_vi { "Mờ menu rộng:" } else { "Expanded Menu:" })
+                        .font(UI_MEDIUM)
+                        .size(12.0)
+                        .color(t.text_secondary)
+                        .width(Length::Fixed(140.0)),
+                    slider(
+                        0.65_f32..=0.98_f32,
+                        self.glass.menu_expanded_frost,
+                        Message::SetMenuExpandedFrost,
+                    )
+                    .step(0.01_f32)
+                    .width(Length::Fill)
+                    .style(glass_slider_style(t)),
+                    text(format!(
+                        "{}%",
+                        (self.glass.menu_expanded_frost * 100.0).round() as u32
+                    ))
+                    .font(MONO_BOLD)
+                    .size(11.0)
+                    .color(t.ok_text)
+                    .width(Length::Fixed(44.0)),
+                ]
+                .spacing(10)
                 .align_y(Alignment::Center),
                 row![
                     text(if self.is_vi { "Ngôn ngữ:" } else { "Language:" })
@@ -141,10 +295,10 @@ impl MinDropApp {
             .spacing(12),
         )
         .width(Length::Fill)
-        .padding(18)
-        .style(glass_card_style(t));
+        .padding(20)
+        .style(tactile_slab_style(t, true));
 
-        // 2. Floating Edge Glass Shelf Settings Card
+        // 2. Floating Edge Glass Shelf Settings Slab
         let shelf_card = container(
             column![
                 section_heading(
@@ -208,10 +362,10 @@ impl MinDropApp {
             .spacing(12),
         )
         .width(Length::Fill)
-        .padding(18)
-        .style(glass_card_style(t));
+        .padding(20)
+        .style(tactile_slab_style(t, false));
 
-        // 3. Network, Security & QUIC Engine Performance Card
+        // 3. Network, Security & QUIC Engine Performance Slab
         let mut streams_row = row![
             text(if self.is_vi {
                 "Số luồng song song QUIC:"
@@ -330,8 +484,8 @@ impl MinDropApp {
                         .font(UI_SEMIBOLD)
                         .size(12.5),
                     )
-                    .padding(Padding::from([9, 18]))
-                    .style(primary_btn_style(t))
+                    .padding(Padding::from([10, 20]))
+                    .style(tactile_white_cta_style(t))
                     .on_press(Message::SaveSettings),
                 ]
                 .spacing(10)
@@ -340,8 +494,8 @@ impl MinDropApp {
             .spacing(12),
         )
         .width(Length::Fill)
-        .padding(18)
-        .style(glass_card_style(t));
+        .padding(20)
+        .style(tactile_slab_style(t, false));
 
         // 4. In-App Auto-Updater Card (latest.json + SHA-256 + MinSetup --silent)
         let updater_card = self.view_updater_card(t);
@@ -581,8 +735,8 @@ impl MinDropApp {
                                     .font(UI_SEMIBOLD)
                                     .size(12.0),
                                 )
-                                .padding(Padding::from([8, 16]))
-                                .style(primary_btn_style(t))
+                                .padding(Padding::from([9, 18]))
+                                .style(tactile_white_cta_style(t))
                                 .on_press(Message::ApplyDownloadedUpdate),
                             ]
                             .spacing(10)
@@ -604,8 +758,8 @@ impl MinDropApp {
                                     .font(UI_SEMIBOLD)
                                     .size(11.5),
                             )
-                            .padding(Padding::from([7, 14]))
-                            .style(primary_btn_style(t))
+                            .padding(Padding::from([8, 16]))
+                            .style(tactile_white_cta_style(t))
                             .on_press(Message::StartDownloadUpdate),
                         );
                     }
@@ -620,8 +774,8 @@ impl MinDropApp {
                                 .font(UI_SEMIBOLD)
                                 .size(12.0),
                             )
-                            .padding(Padding::from([8, 16]))
-                            .style(primary_btn_style(t))
+                            .padding(Padding::from([9, 18]))
+                            .style(tactile_white_cta_style(t))
                             .on_press(Message::StartDownloadUpdate),
                         );
                     }
@@ -657,8 +811,8 @@ impl MinDropApp {
 
         container(col)
             .width(Length::Fill)
-            .padding(18)
-            .style(glass_card_style(t))
+            .padding(20)
+            .style(tactile_slab_style(t, false))
             .into()
     }
 }

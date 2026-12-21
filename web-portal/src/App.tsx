@@ -451,7 +451,7 @@ export default function App() {
   if (expired || !info) {
     return (
       <div className="min-h-dvh flex items-center justify-center p-6">
-        <div className="glass-panel max-w-sm w-full rounded-3xl p-7 text-center space-y-3">
+        <div className="ms-tactile-slab max-w-sm w-full p-7 text-center space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/25 mx-auto flex items-center justify-center text-rose-400">
             <X className="w-6 h-6" />
           </div>
@@ -465,7 +465,7 @@ export default function App() {
   if (info.pinRequired && !info.authenticated) {
     return (
       <div className="min-h-dvh flex items-center justify-center p-5">
-        <form onSubmit={handleUnlock} className="glass-panel max-w-sm w-full rounded-3xl p-7 space-y-5">
+        <form onSubmit={handleUnlock} className="ms-tactile-slab max-w-sm w-full p-7 space-y-5">
           <div className="flex items-center justify-between">
             <div className="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
               <Lock className="w-5 h-5" />
@@ -506,7 +506,7 @@ export default function App() {
           <button
             type="submit"
             disabled={pin.length < 4}
-            className="w-full py-3.5 rounded-2xl font-semibold text-sm bg-gradient-to-r from-sky-500 to-emerald-400 text-slate-950 disabled:opacity-40 transition"
+            className="ms-tactile-white-cta w-full py-3.5 text-sm"
           >
             {copy.unlock}
           </button>
@@ -518,7 +518,7 @@ export default function App() {
   return (
     <div className="min-h-dvh max-w-lg mx-auto px-4 pt-5 pb-10 flex flex-col gap-4">
       {/* Header */}
-      <header className="glass-panel rounded-3xl px-5 py-4 flex items-center justify-between">
+      <header className="ms-tactile-slab px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400/25 to-emerald-500/25 border border-sky-400/30 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5 text-sky-400" />
@@ -561,7 +561,7 @@ export default function App() {
       </header>
 
       {/* Segmented Navigation */}
-      <nav className="glass-panel rounded-2xl p-1.5 grid grid-cols-3 gap-1">
+      <nav className="ms-tactile-slab !rounded-full p-1.5 grid grid-cols-3 gap-1">
         {[
           { id: "receive" as const, icon: ArrowDownToLine, label: copy.tabReceive, count: info.files.length },
           { id: "send" as const, icon: ArrowUpFromLine, label: copy.tabSend, count: uploads.length },
@@ -573,7 +573,7 @@ export default function App() {
             <button
               key={item.id}
               onClick={() => setTab(item.id)}
-              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold transition ${
+              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-full text-xs font-semibold transition ${
                 active
                   ? isLight
                     ? "bg-sky-500/15 text-sky-900 shadow-sm border border-sky-400/35"
@@ -595,7 +595,7 @@ export default function App() {
 
       {/* Receive Tab */}
       {tab === "receive" && (
-        <section className="glass-panel rounded-3xl p-4 space-y-3">
+        <section className="ms-tactile-slab p-4 space-y-3">
           {info.burnAfterRead && (
             <div className="text-xs px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-400/30 text-amber-500">
               {copy.burnNotice}
@@ -605,7 +605,7 @@ export default function App() {
           {info.files.length > 1 && (
             <a
               href={`/api/s/${token}/download-zip`}
-              className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-400 text-slate-950 font-semibold text-sm shadow-lg shadow-sky-500/20"
+              className="ms-tactile-white-cta w-full py-3 text-sm"
             >
               <Archive className="w-4 h-4" />
               <span>{copy.downloadAllZip}</span>
@@ -664,7 +664,7 @@ export default function App() {
       {/* Send Tab */}
       {tab === "send" && (
         <section
-          className="glass-panel rounded-3xl p-4 space-y-4"
+          className="ms-tactile-slab p-4 space-y-4"
           onDragOver={(e) => {
             e.preventDefault();
             if (info.allowUpload) setDragActive(true);
@@ -715,7 +715,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-sky-500 to-emerald-400 text-slate-950"
+                    className="ms-tactile-white-cta px-5 py-2.5 text-xs"
                   >
                     {copy.pickFiles}
                   </button>
@@ -841,7 +841,7 @@ export default function App() {
 
       {/* Text Tab */}
       {tab === "text" && (
-        <section className="glass-panel rounded-3xl p-4 space-y-4">
+        <section className="ms-tactile-slab p-4 space-y-4">
           <form onSubmit={handleSendText} className="space-y-2.5">
             <textarea
               rows={3}
@@ -854,7 +854,7 @@ export default function App() {
             <button
               type="submit"
               disabled={!draftText.trim()}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-1.5 disabled:opacity-40"
+              className="ms-tactile-white-cta w-full py-2.5 text-xs"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{copy.sendText}</span>
@@ -905,7 +905,7 @@ export default function App() {
       )}
 
       <footer className={`pt-2 text-center text-[11px] ${fgSecondary}`}>
-        Crafted by <span className="text-sky-400 font-medium">MinStudio</span> · Quốc Minh · Warp Sky-Teal
+        Crafted by <span className="text-sky-400 font-medium">MinStudio</span> · Quốc Minh · Warp Sky-Teal · Tactile Aurora Glass
       </footer>
     </div>
   );

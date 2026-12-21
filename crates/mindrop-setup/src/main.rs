@@ -351,11 +351,7 @@ impl SetupApp {
                 window::oldest().and_then(window::close)
             }
             Message::CycleTheme => {
-                self.theme_mode = match self.theme_mode {
-                    ThemeMode::ObsidianAurora => ThemeMode::LuminousPearl,
-                    ThemeMode::LuminousPearl => ThemeMode::OpticalLite,
-                    ThemeMode::OpticalLite => ThemeMode::ObsidianAurora,
-                };
+                self.theme_mode = self.theme_mode.next();
                 Task::none()
             }
             Message::ToggleLanguage => {

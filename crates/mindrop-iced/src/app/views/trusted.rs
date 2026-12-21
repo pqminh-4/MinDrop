@@ -4,8 +4,8 @@ use minstudio_ui::fonts::{
     DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
 use minstudio_ui::theme::{
-    badge_pill_style, ghost_btn_style, glass_card_style, inset_box_style, primary_btn_style,
-    StudioTheme,
+    badge_pill_style, ghost_btn_style, inset_box_style, tactile_slab_style,
+    tactile_white_cta_style, StudioTheme,
 };
 use minstudio_ui::widgets::section_heading;
 
@@ -44,8 +44,8 @@ impl MinDropApp {
                         .font(UI_SEMIBOLD)
                         .size(11.5),
                     )
-                    .padding(Padding::from([6, 12]))
-                    .style(primary_btn_style(t))
+                    .padding(Padding::from([7, 15]))
+                    .style(tactile_white_cta_style(t))
                     .on_press(Message::CopyTicket),
                 ]
                 .spacing(8)
@@ -105,8 +105,8 @@ impl MinDropApp {
             .spacing(12),
         )
         .width(Length::Fill)
-        .padding(18)
-        .style(glass_card_style(t));
+        .padding(20)
+        .style(tactile_slab_style(t, true));
 
         // 2. Trusted Peers List Card (with direct Beam Now + Select Target!)
         let mut list_col = column![
@@ -152,8 +152,8 @@ impl MinDropApp {
                                 .font(UI_SEMIBOLD)
                                 .size(11.5),
                         )
-                        .padding(Padding::from([6, 12]))
-                        .style(primary_btn_style(t))
+                        .padding(Padding::from([7, 14]))
+                        .style(tactile_white_cta_style(t))
                         .on_press(Message::SendStagedToTrusted(dev.endpoint_id.clone())),
                     );
                 }
@@ -267,8 +267,8 @@ impl MinDropApp {
 
         let trusted_card = container(list_col)
             .width(Length::Fill)
-            .padding(18)
-            .style(glass_card_style(t));
+            .padding(20)
+            .style(tactile_slab_style(t, false));
 
         column![identity_card, trusted_card]
             .spacing(16)

@@ -144,8 +144,8 @@ if (-not $SkipInstaller) {
     $ShaContent = "$SetupHash  $SetupFileName`n$AppHash  win-x64/MinDrop.exe`n"
     [System.IO.File]::WriteAllText($ShaSumsPath, $ShaContent, $Utf8NoBom)
 
-    $NotesVi = "- MinDrop v$Version Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal): truyền P2P QUIC 50GB+ có Pause/Resume 2 chiều & kiểm tra dung lượng đĩa, Khay Kính nổi bám mép, Cổng QR Web 2 chiều đồng bộ tệp trực tiếp (RFC 5987, upload nối tiếp 4 MiB, kéo thả thư mục & Dark/Light), Quick Tunnel 4G/5G ghim SHA-256, Tự động Cập nhật trong ứng dụng & bộ cài Split-Hero MinSetup."
-    $NotesEn = "- MinDrop v$Version Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal): 50GB+ P2P QUIC transfers with 2-way Pause/Resume & disk pre-check, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987 Unicode filenames, 4 MiB resumable upload, folder drag-and-drop & Light/Dark theme), SHA-256 pinned 4G/5G Quick Tunnel, in-app SHA-256 Auto-Updater & Split-Hero MinSetup."
+    $NotesVi = "- Giao diện MinDesign v3.2 Tactile Aurora Glass (Option 4) không viền với kính mờ xuyên thấu Windows 11 thật (DX12 DirectComposition + WS_EX_NOREDIRECTIONBITMAP) và lớp bảo vệ WM_STYLECHANGING chống bóng nút _ [] x khi phóng to/khôi phục.`n- Đưa toàn bộ 5 chế độ hiển thị, Độ mờ nền & Độ đục Dock vào Cài đặt; giữ trọn bộ lõi truyền P2P QUIC 50GB+ Pause/Resume 2 chiều, Khay Kính nổi bám mép, Cổng QR Web 2 chiều (RFC 5987, upload nối tiếp 4 MiB), Quick Tunnel 4G/5G ghim SHA-256 và Tự động Cập nhật trong ứng dụng."
+    $NotesEn = "- MinDesign v3.2 Tactile Aurora Glass (Option 4) borderless UI with true Windows 11 see-through frosted glass (DX12 DirectComposition + WS_EX_NOREDIRECTIONBITMAP) and Win32 WM_STYLECHANGING frameless maximize guard.`n- Moved all 5 glass modes, Backdrop Frost, and Dock Opacity into Settings; preserves 50GB+ P2P QUIC transfers with 2-way Pause/Resume, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987, 4 MiB resumable upload), SHA-256 pinned 4G/5G Quick Tunnel, and in-app SHA-256 Auto-Updater."
 
     $Manifest = [ordered]@{
         version             = $Version
@@ -166,7 +166,7 @@ if (-not $SkipInstaller) {
 
     $ReleaseNotesPath = Join-Path $DistRoot "RELEASE_NOTES.md"
     $ReleaseNotes = @"
-## MinDrop v$Version — Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal)
+## MinDrop v$Version — VisionOS Tactile Aurora Glass (Pure Rust Iced 0.14)
 
 ### Điểm nổi bật (Tiếng Việt)
 $NotesVi

@@ -3,8 +3,8 @@ use iced::{Alignment, Border, Color, Element, Length, Padding};
 use mindrop_core::core::types::IncomingOfferEvent;
 use minstudio_ui::fonts::{DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD};
 use minstudio_ui::theme::{
-    badge_pill_style, ghost_btn_style, glass_elevated_style, inset_box_style, primary_btn_style,
-    StudioTheme,
+    badge_pill_style, ghost_btn_style, inset_box_style, tactile_slab_style,
+    tactile_white_cta_style, StudioTheme,
 };
 
 use crate::app::format::{format_bytes, truncate_middle};
@@ -138,8 +138,8 @@ impl MinDropApp {
                     text(if self.is_vi { "Nhận lần này" } else { "Accept Once" })
                         .font(UI_SEMIBOLD)
                 )
-                .padding(Padding::from([9, 16]))
-                .style(primary_btn_style(t))
+                .padding(Padding::from([9, 18]))
+                .style(tactile_white_cta_style(t))
                 .on_press(Message::RespondOffer {
                     transfer_id: tid.clone(),
                     accept: true,
@@ -176,7 +176,7 @@ impl MinDropApp {
             container(body)
                 .width(Length::Fixed(480.0))
                 .padding(24)
-                .style(glass_elevated_style(t)),
+                .style(tactile_slab_style(t, true)),
         )
         .width(Length::Fill)
         .height(Length::Fill)
@@ -254,8 +254,8 @@ impl MinDropApp {
                         .font(UI_SEMIBOLD)
                         .size(12.0),
                 )
-                .padding(Padding::from([8, 16]))
-                .style(primary_btn_style(t))
+                .padding(Padding::from([9, 18]))
+                .style(tactile_white_cta_style(t))
                 .on_press(Message::CopyTicket),
                 button(
                     text(if self.is_vi { "Đóng" } else { "Close" })
@@ -275,7 +275,7 @@ impl MinDropApp {
             container(modal)
                 .width(Length::Fixed(420.0))
                 .padding(24)
-                .style(glass_elevated_style(t)),
+                .style(tactile_slab_style(t, true)),
         )
         .width(Length::Fill)
         .height(Length::Fill)

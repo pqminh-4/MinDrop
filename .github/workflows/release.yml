@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.0.1; leave empty to use Cargo.toml version)'
+        description: 'Release tag (e.g. v2.1.0; leave empty to use Cargo.toml version)'
         required: false
         type: string
       prerelease:
@@ -115,7 +115,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "MinDrop ${{ steps.meta.outputs.tag }} (Pure Rust Native)"
+          name: "MinDrop ${{ steps.meta.outputs.tag }} — VisionOS Tactile Aurora Glass (Pure Rust Native)"
           body_path: dist-native/RELEASE_NOTES.md
           prerelease: ${{ inputs.prerelease == true }}
           make_latest: ${{ inputs.prerelease != true }}

@@ -5,7 +5,15 @@ fn default_true() -> bool {
 }
 
 fn default_theme() -> String {
-    "obsidian".to_string()
+    "vision_glass".to_string()
+}
+
+fn default_backdrop_frost() -> f32 {
+    0.24
+}
+
+fn default_menu_expanded_frost() -> f32 {
+    0.90
 }
 
 fn default_language() -> String {
@@ -26,8 +34,14 @@ pub struct AppSettings {
     pub device_name: String,
     pub download_dir: String,
     pub lan_only: bool,
-    pub theme: String,        // "obsidian" | "frost" | "lite"
+    pub theme: String,        // "vision_glass" | "vision_glass_light" | "obsidian" | "frost" | "lite"
     pub language: String,     // "vi" | "en"
+    #[serde(default = "default_backdrop_frost")]
+    pub backdrop_frost: f32,
+    #[serde(default = "default_menu_expanded_frost")]
+    pub menu_expanded_frost: f32,
+    #[serde(default)]
+    pub clear_glass: bool,
     pub shelf_side: String,   // "right" | "left"
     pub shelf_enabled: bool,
     pub shelf_auto_wake: bool,
@@ -46,6 +60,9 @@ impl Default for AppSettings {
             lan_only: false,
             theme: default_theme(),
             language: default_language(),
+            backdrop_frost: default_backdrop_frost(),
+            menu_expanded_frost: default_menu_expanded_frost(),
+            clear_glass: false,
             shelf_side: default_shelf_side(),
             shelf_enabled: default_true(),
             shelf_auto_wake: default_true(),
@@ -64,8 +81,11 @@ impl AppSettings {
             device_name,
             download_dir,
             lan_only: false,
-            theme: "obsidian".to_string(),
+            theme: default_theme(),
             language: "vi".to_string(),
+            backdrop_frost: default_backdrop_frost(),
+            menu_expanded_frost: default_menu_expanded_frost(),
+            clear_glass: false,
             shelf_side: "right".to_string(),
             shelf_enabled: true,
             shelf_auto_wake: true,
