@@ -1,5 +1,5 @@
 use chrono::{Local, TimeZone};
-use minstudio_ui::ThemeMode;
+use mindrop_kit::ThemeMode;
 
 pub fn next_theme_mode(mode: ThemeMode) -> ThemeMode {
     match mode {
@@ -126,7 +126,7 @@ pub fn is_http_url(raw: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use minstudio_ui::{AppId, StudioTheme};
+    use mindrop_kit::{AppId, StudioTheme};
 
     #[test]
     fn cycles_and_serializes_all_three_mindesign_modes_for_mindrop() {

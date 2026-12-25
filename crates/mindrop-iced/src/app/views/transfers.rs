@@ -1,13 +1,13 @@
 use iced::widget::{button, column, container, progress_bar, row, text, text_input, Space};
 use iced::{Alignment, Element, Length, Padding};
-use minstudio_ui::fonts::{
+use mindrop_kit::fonts::{
     DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
-use minstudio_ui::theme::{
+use mindrop_kit::theme::{
     badge_pill_style, ghost_btn_style, glass_card_style, glass_input_style, glass_progress_style,
     inset_box_style, primary_btn_style, StudioTheme,
 };
-use minstudio_ui::widgets::{metric_tile, section_heading, sparkline};
+use mindrop_kit::widgets::{metric_tile, section_heading, sparkline};
 
 use crate::app::format::{
     format_bytes, format_date_time_ms, format_eta, integrity_algo_label, transport_badge,

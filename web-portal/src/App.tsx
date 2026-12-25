@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Search,
   Send,
-  ShieldCheck,
   Sun,
   Trash2,
   UploadCloud,
@@ -506,7 +505,7 @@ export default function App() {
           <button
             type="submit"
             disabled={pin.length < 4}
-            className="w-full py-3.5 rounded-2xl font-semibold text-sm bg-gradient-to-r from-sky-500 to-emerald-400 text-slate-950 disabled:opacity-40 transition"
+            className="satin-cta w-full py-3.5 rounded-2xl font-semibold text-sm disabled:opacity-40 transition"
           >
             {copy.unlock}
           </button>
@@ -520,8 +519,8 @@ export default function App() {
       {/* Header */}
       <header className="glass-panel rounded-3xl px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400/25 to-emerald-500/25 border border-sky-400/30 flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-5 h-5 text-sky-400" />
+          <div className="w-10 h-10 rounded-2xl overflow-hidden border border-white/10 shrink-0 flex items-center justify-center bg-white/5">
+            <img src="/icon-128.png" alt="MinDrop" className="w-9 h-9 object-contain" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -540,7 +539,7 @@ export default function App() {
         <div className="flex items-center gap-1.5">
           <span
             title={wsConnected ? copy.wsOnline : copy.wsOffline}
-            className={`w-2 h-2 rounded-full mr-1 ${wsConnected ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-amber-400"}`}
+            className={`w-2 h-2 rounded-full mr-1 ${wsConnected ? "bg-emerald-500" : "bg-amber-400"}`}
           />
           <button
             type="button"
@@ -605,7 +604,7 @@ export default function App() {
           {info.files.length > 1 && (
             <a
               href={`/api/s/${token}/download-zip`}
-              className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-400 text-slate-950 font-semibold text-sm shadow-lg shadow-sky-500/20"
+              className="satin-cta flex items-center justify-center gap-2 w-full py-3 rounded-2xl font-semibold text-sm transition"
             >
               <Archive className="w-4 h-4" />
               <span>{copy.downloadAllZip}</span>
@@ -715,7 +714,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-sky-500 to-emerald-400 text-slate-950"
+                    className="satin-cta px-4 py-2 rounded-xl text-xs font-semibold transition"
                   >
                     {copy.pickFiles}
                   </button>
@@ -805,7 +804,7 @@ export default function App() {
                                   ? "bg-rose-400"
                                   : u.status === "queued"
                                     ? "bg-slate-400/50"
-                                    : "bg-gradient-to-r from-sky-400 to-emerald-400"
+                                    : "bg-gradient-to-r from-[#2DB6C8] to-[#5C9BE8]"
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -854,7 +853,7 @@ export default function App() {
             <button
               type="submit"
               disabled={!draftText.trim()}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-400 text-slate-950 font-semibold text-xs flex items-center justify-center gap-1.5 disabled:opacity-40"
+              className="satin-cta w-full py-2.5 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 disabled:opacity-40 transition"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{copy.sendText}</span>
@@ -905,7 +904,7 @@ export default function App() {
       )}
 
       <footer className={`pt-2 text-center text-[11px] ${fgSecondary}`}>
-        Crafted by <span className="text-sky-400 font-medium">MinStudio</span> · Quốc Minh · Warp Sky-Teal
+        Crafted by <span className="font-medium text-[#2DB6C8]">MinStudio</span> · Quốc Minh
       </footer>
     </div>
   );

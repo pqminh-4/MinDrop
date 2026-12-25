@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/mindrop-core",
+    "crates/mindrop-kit",
     "crates/mindrop-iced",
     "crates/mindrop-setup",
 ]

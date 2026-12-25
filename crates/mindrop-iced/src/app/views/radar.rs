@@ -1,14 +1,14 @@
 use iced::widget::{button, column, container, image, row, svg, text, text_input, Space};
 use iced::{window, Alignment, Border, Color, Element, Length, Padding};
-use minstudio_ui::chrome::minstudio_logo;
-use minstudio_ui::fonts::{
+use mindrop_kit::chrome::minstudio_logo;
+use mindrop_kit::fonts::{
     DISPLAY_BOLD, DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
-use minstudio_ui::theme::{
+use mindrop_kit::theme::{
     badge_pill_style, ghost_btn_style, glass_card_style, glass_elevated_style, glass_input_style,
     inset_box_style, primary_btn_style, StudioTheme,
 };
-use minstudio_ui::widgets::{metric_tile, section_heading};
+use mindrop_kit::widgets::{metric_tile, section_heading};
 
 use crate::app::format::{
     format_bytes, format_countdown_ms, format_timestamp_ms, is_http_url, truncate_middle,
@@ -321,7 +321,7 @@ impl MinDropApp {
             column![
                 row![
                     column![
-                        text("MINDROP TICKET PASS · ED25519 NAT P2P")
+                        text("TICKET PASS · ED25519")
                             .font(MONO_BOLD)
                             .size(10.0)
                             .color(t.accent_text),
@@ -342,10 +342,10 @@ impl MinDropApp {
                             container(
                                 text(format!("{}  {}", info.emoji_code, info.fingerprint))
                                     .font(MONO_MEDIUM)
-                                    .size(11.0)
+                                    .size(10.5)
                                     .color(t.accent_text),
                             )
-                            .padding(Padding::from([5, 10]))
+                            .padding(Padding::from([5, 9]))
                             .style(badge_pill_style(
                                 t.accent_soft,
                                 t.accent_border,
@@ -356,27 +356,23 @@ impl MinDropApp {
                         Element::from(Space::new().width(0))
                     },
                     button(
-                        text(if self.is_vi { "Mã QR" } else { "QR Code" })
+                        text(if self.is_vi { "Mã QR" } else { "QR" })
                             .font(UI_MEDIUM)
                             .size(11.5),
                     )
-                    .padding(Padding::from([7, 11]))
+                    .padding(Padding::from([6, 10]))
                     .style(ghost_btn_style(t, false, 10.0))
                     .on_press(Message::OpenTicketQrModal),
                     button(
-                        text(if self.is_vi {
-                            "Chép mã máy này"
-                        } else {
-                            "Copy My Ticket"
-                        })
-                        .font(UI_SEMIBOLD)
-                        .size(11.5),
+                        text(if self.is_vi { "Chép mã" } else { "Copy" })
+                            .font(UI_SEMIBOLD)
+                            .size(11.5),
                     )
-                    .padding(Padding::from([7, 12]))
+                    .padding(Padding::from([6, 11]))
                     .style(ghost_btn_style(t, true, 10.0))
                     .on_press(Message::CopyTicket),
                 ]
-                .spacing(8)
+                .spacing(6)
                 .align_y(Alignment::Center),
                 row![
                     text_input(
@@ -387,6 +383,7 @@ impl MinDropApp {
                         },
                         &self.target_input,
                     )
+                    .size(12.5)
                     .on_input(Message::TargetInputChanged)
                     .padding(Padding::from([9, 12]))
                     .style(glass_input_style(t)),
@@ -571,6 +568,7 @@ impl MinDropApp {
                         text(if self.is_vi { "Chép link" } else { "Copy Link" })
                             .font(UI_SEMIBOLD)
                             .size(11.5)
+                            .width(Length::Fill)
                             .align_x(iced::alignment::Horizontal::Center),
                     )
                     .width(Length::Fill)
@@ -581,6 +579,7 @@ impl MinDropApp {
                         text(if self.is_vi { "Đóng phiên" } else { "Stop Pass" })
                             .font(UI_MEDIUM)
                             .size(11.5)
+                            .width(Length::Fill)
                             .align_x(iced::alignment::Horizontal::Center),
                     )
                     .width(Length::Fill)
@@ -588,8 +587,10 @@ impl MinDropApp {
                     .style(ghost_btn_style(t, false, 10.0))
                     .on_press_maybe((!self.web_busy).then_some(Message::StopWebShare)),
                 ]
+                .width(Length::Fill)
                 .spacing(8),
             ]
+            .width(Length::Fill)
             .spacing(12)
             .align_x(Alignment::Center)
             .into()
@@ -605,18 +606,24 @@ impl MinDropApp {
                         })
                         .font(UI_REGULAR)
                         .size(11.5)
+                        .width(Length::Fill)
+                        .align_x(iced::alignment::Horizontal::Center)
                         .color(t.text_secondary),
                     ]
+                    .width(Length::Fill)
                     .spacing(10)
                     .align_x(Alignment::Center),
                 )
                 .width(Length::Fill)
-                .padding(24)
-                .center_x(Length::Fill)
+                .padding(22)
                 .style(inset_box_style(t)),
                 button(
                     text(if self.web_busy {
-                        "..."
+                        if self.is_vi {
+                            "Đang khởi tạo mã QR..."
+                        } else {
+                            "Starting QR Pass..."
+                        }
                     } else if self.is_vi {
                         "Bật mã QR ngay"
                     } else {
@@ -624,6 +631,7 @@ impl MinDropApp {
                     })
                     .font(UI_SEMIBOLD)
                     .size(12.5)
+                    .width(Length::Fill)
                     .align_x(iced::alignment::Horizontal::Center),
                 )
                 .width(Length::Fill)
@@ -633,33 +641,21 @@ impl MinDropApp {
                 text(host_summary)
                     .font(MONO_MEDIUM)
                     .size(10.5)
+                    .width(Length::Fill)
+                    .align_x(iced::alignment::Horizontal::Center)
                     .color(t.text_muted),
             ]
+            .width(Length::Fill)
             .spacing(12)
             .align_x(Alignment::Center)
             .into()
         };
 
-        column![
-            container(Space::new().height(6))
-                .width(Length::Fill)
-                .padding(Padding::from([0, 22]))
-                .style(move |_| container::Style {
-                    background: Some(iced::Background::Color(t.surface_subtle)),
-                    border: Border {
-                        color: t.border_hairline,
-                        width: 1.0,
-                        radius: 14.0.into(),
-                    },
-                    ..Default::default()
-                }),
-            container(column![pass_header, pass_body].spacing(14))
-                .width(Length::Fill)
-                .padding(20)
-                .style(glass_elevated_style(t)),
-        ]
-        .spacing(4)
-        .into()
+        container(column![pass_header, pass_body].spacing(14))
+            .width(Length::Fill)
+            .padding(20)
+            .style(glass_elevated_style(t))
+            .into()
     }
 
     pub fn view_text_drops_card(
@@ -717,6 +713,7 @@ impl MinDropApp {
                         },
                         &self.text_draft,
                     )
+                    .size(12.5)
                     .on_input(Message::TextDraftChanged)
                     .on_submit(Message::SendTextDrop)
                     .padding(Padding::from([9, 12]))

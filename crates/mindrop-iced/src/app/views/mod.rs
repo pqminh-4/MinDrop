@@ -6,15 +6,15 @@ pub mod trusted;
 pub mod web_portal;
 
 use iced::widget::{button, column, container, row, scrollable, stack, text, Space};
-use iced::{window, Alignment, Element, Length, Padding};
-use minstudio_ui::chrome::{crafted_by_badge, unified_titlebar, TitlebarProps};
-use minstudio_ui::fonts::{MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_SEMIBOLD};
-use minstudio_ui::shaders::aurora_backdrop;
-use minstudio_ui::theme::{
-    badge_pill_style, ghost_btn_style, glass_ornament_style, glass_scrollable_style,
+use iced::{window, Alignment, Background, Border, Color, Element, Length, Padding};
+use mindrop_kit::chrome::{crafted_by_badge, unified_titlebar, TitlebarProps};
+use mindrop_kit::fonts::{MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_SEMIBOLD};
+use mindrop_kit::shaders::aurora_backdrop;
+use mindrop_kit::theme::{
+    badge_pill_style, ghost_btn_style, glass_ornament_style, glass_scrollable_style, hex,
     nav_pill_btn_style, primary_btn_style, rail_style, window_shell_style, StudioTheme,
 };
-use minstudio_ui::widgets::h_divider;
+use mindrop_kit::widgets::h_divider;
 
 use crate::app::state::{Message, MinDropApp, NavTab};
 
@@ -23,9 +23,9 @@ impl MinDropApp {
         let titlebar = unified_titlebar(TitlebarProps {
             theme: t,
             subtitle: if self.is_vi {
-                "Truyền Tệp P2P QUIC Không Giới Hạn · Warp Sky-Teal"
+                "Truyền Tệp P2P QUIC Không Giới Hạn & Cổng QR"
             } else {
-                "Unlimited P2P QUIC Drop & Edge Glass Shelf · Warp Sky-Teal"
+                "Unlimited P2P QUIC Drop & QR Web Portal"
             },
             version: concat!("v", env!("CARGO_PKG_VERSION")),
             is_vi: self.is_vi,
@@ -44,10 +44,12 @@ impl MinDropApp {
             .filter(|tr| matches!(tr.status.as_str(), "active" | "pending" | "paused"))
             .count();
 
-        let nav_items = [
+        let is_light = t.palette.mode.is_light();
+        let nav_items: [(NavTab, String, Color); 5] = [
             (
                 NavTab::DropRadar,
                 if self.is_vi { "Radar P2P" } else { "P2P Radar" }.to_string(),
+                if is_light { hex(0x0F7E96) } else { hex(0x2DB6C8) },
             ),
             (
                 NavTab::Transfers,
@@ -61,29 +63,53 @@ impl MinDropApp {
                 } else {
                     "Transfers".to_string()
                 },
+                if is_light { hex(0x2D6CC7) } else { hex(0x5C9BE8) },
             ),
             (
                 NavTab::WebPortal,
                 if self.is_vi { "Cổng QR Web" } else { "Web Portal" }.to_string(),
+                if is_light { hex(0x158A60) } else { hex(0x34B88A) },
             ),
             (
                 NavTab::Trusted,
                 if self.is_vi { "Tin cậy" } else { "Trusted" }.to_string(),
+                if is_light { hex(0xB87314) } else { hex(0xE0A33A) },
             ),
             (
                 NavTab::Settings,
                 if self.is_vi { "Cài đặt" } else { "Settings" }.to_string(),
+                if is_light { hex(0x5B6D7B) } else { hex(0x8EA0AE) },
             ),
         ];
 
         let mut rail_col = column![].spacing(6).padding(Padding::from([14, 10]));
-        for (tab, label) in nav_items {
+        for (tab, label, dot_color) in nav_items {
+            let is_active = self.active_tab == tab;
+            let dot = container(Space::new().width(7).height(7)).style(move |_| container::Style {
+                background: Some(Background::Color(if is_active {
+                    dot_color
+                } else {
+                    Color {
+                        a: 0.72,
+                        ..dot_color
+                    }
+                })),
+                border: Border {
+                    radius: 999.0.into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            });
             rail_col = rail_col.push(
-                button(text(label).font(UI_SEMIBOLD).size(12.5))
-                    .width(Length::Fill)
-                    .padding(Padding::from([10, 12]))
-                    .style(nav_pill_btn_style(t, self.active_tab == tab))
-                    .on_press(Message::SelectTab(tab)),
+                button(
+                    row![dot, text(label).font(UI_SEMIBOLD).size(12.5)]
+                        .spacing(9)
+                        .align_y(Alignment::Center),
+                )
+                .width(Length::Fill)
+                .padding(Padding::from([10, 12]))
+                .style(nav_pill_btn_style(t, is_active))
+                .on_press(Message::SelectTab(tab)),
             );
         }
 

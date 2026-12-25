@@ -7,7 +7,7 @@ use iced::{window, Task};
 use mindrop_core::core::types::{
     TransferProgress, TunnelProgressInfo, UpdateDownloadProgress, WebShareSessionInfo,
 };
-use minstudio_ui::ThemeMode;
+use mindrop_kit::ThemeMode;
 
 use crate::app::format::{
     next_theme_mode, theme_mode_from_str, theme_mode_to_str, ttl_minutes_from_index,
@@ -214,7 +214,7 @@ impl MinDropApp {
                 self.send_text_drop_or_webshare()
             }
 
-            // MinDesign v2 theme & language
+            // Theme & Language Controls
             Message::CycleThemeMode => {
                 let next = next_theme_mode(self.theme_mode);
                 self.apply_and_persist_theme(next)
@@ -1134,6 +1134,25 @@ impl MinDropApp {
                 }
                 Task::none()
             }
+            Message::QaTriggerCapture => {
+                if let Some(id) = self.main_id {
+                    window::screenshot(id).map(Message::QaScreenshotCaptured)
+                } else {
+                    iced::exit()
+                }
+            }
+            Message::QaScreenshotCaptured(shot) => {
+                if let Some(path) = self.qa_capture_path.take() {
+                    let w = shot.size.width;
+                    let h = shot.size.height;
+                    if let Some(img) =
+                        ::image::RgbaImage::from_raw(w, h, shot.rgba.to_vec())
+                    {
+                        let _ = img.save(&path);
+                    }
+                }
+                iced::exit()
+            }
         }
     }
 
@@ -1142,7 +1161,15 @@ impl MinDropApp {
             EngineEvent::Ready(payload) => {
                 let p = *payload;
                 self.boot_error = None;
-                self.theme_mode = theme_mode_from_str(&p.settings.theme);
+                if self.qa_capture_path.is_some() {
+                    self.theme_mode = if self.qa_light {
+                        ThemeMode::LuminousPearl
+                    } else {
+                        ThemeMode::ObsidianAurora
+                    };
+                } else {
+                    self.theme_mode = theme_mode_from_str(&p.settings.theme);
+                }
                 self.is_vi = p.settings.language != "en";
                 self.device_name_draft = p.settings.device_name.clone();
                 self.bandwidth_draft = p.settings.bandwidth_limit_mbps.to_string();
@@ -1157,7 +1184,10 @@ impl MinDropApp {
                 self.sync_platform_settings();
 
                 let mut tasks = Vec::new();
-                if self.settings.shelf_enabled && self.shelf_id.is_none() {
+                if self.settings.shelf_enabled
+                    && self.shelf_id.is_none()
+                    && self.qa_capture_path.is_none()
+                {
                     tasks.push(self.open_edge_shelf(false));
                 }
                 if !self.webshare.as_ref().is_some_and(|w| w.active) {

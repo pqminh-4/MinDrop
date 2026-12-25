@@ -3,7 +3,7 @@ name = "mindrop-iced"
 version.workspace = true
 edition = "2021"
 authors.workspace = true
-description = "MinDrop Native Iced 0.14 — Pure Rust P2P QUIC File Drop, Floating Edge Glass Shelf & QR Web Portal (MinDesign v2 Warp Sky-Teal)"
+description = "MinDrop Native Iced 0.14 — Pure Rust P2P QUIC File Drop, Floating Edge Glass Shelf & QR Web Portal"
 build = "build.rs"
 
 [[bin]]
@@ -12,7 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 mindrop-core = { path = "../mindrop-core" }
-minstudio-ui = { path = "../../../MinDesign/crates/minstudio-ui" }
+mindrop-kit = { path = "../mindrop-kit" }
 iced = { version = "0.14", features = [
     "wgpu",
     "tiny-skia",

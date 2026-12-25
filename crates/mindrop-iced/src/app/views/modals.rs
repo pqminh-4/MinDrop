@@ -1,8 +1,8 @@
 use iced::widget::{button, column, container, row, svg, text, Space};
 use iced::{Alignment, Border, Color, Element, Length, Padding};
 use mindrop_core::core::types::IncomingOfferEvent;
-use minstudio_ui::fonts::{DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD};
-use minstudio_ui::theme::{
+use mindrop_kit::fonts::{DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD};
+use mindrop_kit::theme::{
     badge_pill_style, ghost_btn_style, glass_elevated_style, inset_box_style, primary_btn_style,
     StudioTheme,
 };

@@ -8,7 +8,7 @@ use mindrop_core::core::types::{
     TransferHistoryRow, TransferProgress, TrustedDevice, TunnelProgressInfo, UpdateCheckResult,
     UpdateDownloadProgress, WebShareSessionInfo,
 };
-use minstudio_ui::ThemeMode;
+use mindrop_kit::ThemeMode;
 
 use crate::engine::{EngineEvent, MinDropHandle};
 use crate::platform::PlatformCommand;
@@ -56,7 +56,7 @@ pub enum Message {
     ShelfOpenDashboard,
     BlastClipboardQuick,
 
-    // MinDesign v2 Controls
+    // Theme & Navigation Controls
     CycleThemeMode,
     SetThemeMode(ThemeMode),
     ToggleLanguage,
@@ -174,6 +174,10 @@ pub enum Message {
     // Toasts
     DismissToast,
     AutoDismissToast(u64),
+
+    // Automated Visual QA
+    QaTriggerCapture,
+    QaScreenshotCaptured(window::Screenshot),
 }
 
 pub struct MinDropApp {
@@ -196,6 +200,8 @@ pub struct MinDropApp {
     // Brand & Theme
     pub logo_handle: image::Handle,
     pub theme_mode: ThemeMode,
+    pub qa_capture_path: Option<PathBuf>,
+    pub qa_light: bool,
     pub is_vi: bool,
     pub active_tab: NavTab,
 

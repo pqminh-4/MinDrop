@@ -1,14 +1,14 @@
 use iced::widget::{button, column, container, progress_bar, row, text, text_input, Space};
 use iced::{Alignment, Element, Length, Padding};
-use minstudio_ui::fonts::{
+use mindrop_kit::fonts::{
     DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
-use minstudio_ui::theme::{
+use mindrop_kit::theme::{
     badge_pill_style, ghost_btn_style, glass_card_style, glass_input_style, glass_progress_style,
     inset_box_style, primary_btn_style, StudioTheme,
 };
-use minstudio_ui::widgets::section_heading;
-use minstudio_ui::ThemeMode;
+use mindrop_kit::widgets::section_heading;
+use mindrop_kit::ThemeMode;
 
 use crate::app::format::{format_bytes, truncate_middle};
 use crate::app::state::{Message, MinDropApp};
@@ -74,7 +74,11 @@ impl MinDropApp {
                         .size(12.0)
                         .color(t.text_secondary)
                         .width(Length::Fixed(140.0)),
-                    button(text("Obsidian Aurora").font(UI_MEDIUM).size(11.5))
+                    button(
+                        text(if self.is_vi { "Tối Sequoia" } else { "Sequoia Dark" })
+                            .font(UI_MEDIUM)
+                            .size(11.5),
+                    )
                         .padding(Padding::from([7, 12]))
                         .style(ghost_btn_style(
                             t,
@@ -82,7 +86,11 @@ impl MinDropApp {
                             9.0,
                         ))
                         .on_press(Message::SetThemeMode(ThemeMode::ObsidianAurora)),
-                    button(text("Luminous Pearl").font(UI_MEDIUM).size(11.5))
+                    button(
+                        text(if self.is_vi { "Sáng Porcelain" } else { "Porcelain Light" })
+                            .font(UI_MEDIUM)
+                            .size(11.5),
+                    )
                         .padding(Padding::from([7, 12]))
                         .style(ghost_btn_style(
                             t,
@@ -90,7 +98,11 @@ impl MinDropApp {
                             9.0,
                         ))
                         .on_press(Message::SetThemeMode(ThemeMode::LuminousPearl)),
-                    button(text("Optical Lite").font(UI_MEDIUM).size(11.5))
+                    button(
+                        text(if self.is_vi { "Tối Giản" } else { "Optical Lite" })
+                            .font(UI_MEDIUM)
+                            .size(11.5),
+                    )
                         .padding(Padding::from([7, 12]))
                         .style(ghost_btn_style(
                             t,

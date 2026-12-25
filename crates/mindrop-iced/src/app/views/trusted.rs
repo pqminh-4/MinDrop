@@ -1,13 +1,13 @@
 use iced::widget::{button, column, container, row, text, Space};
 use iced::{Alignment, Element, Length, Padding};
-use minstudio_ui::fonts::{
+use mindrop_kit::fonts::{
     DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
-use minstudio_ui::theme::{
+use mindrop_kit::theme::{
     badge_pill_style, ghost_btn_style, glass_card_style, inset_box_style, primary_btn_style,
     StudioTheme,
 };
-use minstudio_ui::widgets::section_heading;
+use mindrop_kit::widgets::section_heading;
 
 use crate::app::format::{format_date_time_ms, truncate_middle};
 use crate::app::state::{Message, MinDropApp};

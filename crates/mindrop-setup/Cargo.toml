@@ -19,7 +19,7 @@ name = "mindrop-packager"
 path = "src/packager_main.rs"
 
 [dependencies]
-minstudio-ui = { path = "../../../MinDesign/crates/minstudio-ui" }
+mindrop-kit = { path = "../mindrop-kit" }
 iced = { version = "0.14", default-features = false, features = [
     "tiny-skia",
     "wgpu",

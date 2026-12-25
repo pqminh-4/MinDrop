@@ -1,0 +1,15 @@
+[package]
+name = "mindrop-kit"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+description = "Self-contained macOS Sequoia / Arc Tactile Craft UI kit for MinDrop (Aegean Teal + Sky Slate)"
+
+[dependencies]
+iced = { version = "0.14", default-features = false, features = [
+    "canvas",
+    "image",
+    "advanced",
+    "advanced-shaping",
+] }
+image = { version = "0.25", default-features = false, features = ["png"] }

@@ -1,4 +1,4 @@
-//! Modular multi-window Pure Rust Iced 0.14 UI for MinDrop (MinDesign v2 — Warp Sky-Teal).
+//! Modular multi-window Pure Rust Iced 0.14 UI for MinDrop (Sequoia Aegean + Sky Slate).
 
 pub mod edge_shelf;
 pub mod format;
@@ -14,7 +14,7 @@ use iced::futures::SinkExt;
 use iced::widget::image;
 use iced::{window, Element, Size, Subscription, Task, Theme};
 use mindrop_core::core::types::{AppSettings, TunnelProgressInfo, UpdateDownloadProgress};
-use minstudio_ui::{AppId, StudioTheme, ThemeMode};
+use mindrop_kit::{AppId, StudioTheme, ThemeMode};
 
 use crate::engine::{take_event_receiver, MinDropHandle};
 use crate::platform::{self, load_window_icon, take_platform_receiver, APP_ICON_PNG_BYTES};
@@ -22,7 +22,11 @@ use crate::platform::{self, load_window_icon, take_platform_receiver, APP_ICON_P
 pub use state::{Message, MinDropApp, NavTab, WindowKind};
 
 impl MinDropApp {
-    pub fn boot(start_minimized: bool) -> (Self, Task<Message>) {
+    pub fn boot(
+        start_minimized: bool,
+        qa_capture_path: Option<std::path::PathBuf>,
+        qa_light: bool,
+    ) -> (Self, Task<Message>) {
         let (engine, boot_error) = match MinDropHandle::start_default() {
             Ok(h) => (Some(h), None),
             Err(err) => (None, Some(err)),
@@ -59,8 +63,20 @@ impl MinDropApp {
             shelf_scale: None,
             drag_hover_window: None,
 
-            logo_handle: image::Handle::from_bytes(APP_ICON_PNG_BYTES.to_vec()),
-            theme_mode: ThemeMode::ObsidianAurora,
+            logo_handle: ::image::load_from_memory(APP_ICON_PNG_BYTES)
+                .map(|img| {
+                    let rgba = img.to_rgba8();
+                    let (w, h) = rgba.dimensions();
+                    image::Handle::from_rgba(w, h, rgba.into_raw())
+                })
+                .unwrap_or_else(|_| image::Handle::from_bytes(APP_ICON_PNG_BYTES.to_vec())),
+            theme_mode: if qa_light {
+                ThemeMode::LuminousPearl
+            } else {
+                ThemeMode::ObsidianAurora
+            },
+            qa_capture_path: qa_capture_path.clone(),
+            qa_light,
             is_vi: true,
             active_tab: NavTab::DropRadar,
 
@@ -121,7 +137,18 @@ impl MinDropApp {
             Task::none()
         };
 
-        (app, Task::batch([open_task, boot_task]))
+        let qa_task = if qa_capture_path.is_some() {
+            Task::perform(
+                async {
+                    tokio::time::sleep(Duration::from_millis(2600)).await;
+                },
+                |_| Message::QaTriggerCapture,
+            )
+        } else {
+            Task::none()
+        };
+
+        (app, Task::batch([open_task, boot_task, qa_task]))
     }
 
     pub fn studio_theme(&self) -> StudioTheme {
