@@ -10,6 +10,7 @@ param(
     [switch]$SkipPortalBuild,
     [switch]$SkipTests,
     [switch]$SkipInstaller,
+    [switch]$Locked,
     [string]$Repo = "pqminh-4/MinDrop",
     [string]$CertPfxPath = "",
     [string]$CertPassword = ""
@@ -18,6 +19,11 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $Root
+
+$LockArgs = @()
+if ($Locked) {
+    $LockArgs = @("--locked")
+}
 
 # 1. Read canonical workspace version from root Cargo.toml
 $CargoRaw = [System.IO.File]::ReadAllText((Join-Path $Root "Cargo.toml"))
@@ -38,6 +44,10 @@ if (-not $SkipPortalBuild) {
     }
     pnpm --dir $PortalDir exec tsc --noEmit
     if ($LASTEXITCODE -ne 0) { throw "web-portal TypeScript typecheck failed" }
+    if (-not $SkipTests) {
+        pnpm --dir $PortalDir test
+        if ($LASTEXITCODE -ne 0) { throw "web-portal Vitest unit tests failed" }
+    }
     pnpm --dir $PortalDir build
     if ($LASTEXITCODE -ne 0) { throw "web-portal build failed" }
 } else {
@@ -52,9 +62,9 @@ if (-not (Test-Path $PortalIndex)) {
 # 3. Run full Rust workspace clippy & tests
 if (-not $SkipTests) {
     Write-Host "==> [2/6] Running cargo clippy (-D warnings) & cargo test --workspace..." -ForegroundColor Cyan
-    cargo clippy --workspace --all-targets -- -D warnings
+    cargo clippy --workspace --all-targets @LockArgs -- -D warnings
     if ($LASTEXITCODE -ne 0) { throw "cargo clippy --workspace failed" }
-    cargo test --workspace
+    cargo test --workspace @LockArgs
     if ($LASTEXITCODE -ne 0) { throw "cargo test --workspace failed" }
 } else {
     Write-Host "==> [2/6] Skipping clippy & tests (-SkipTests set)" -ForegroundColor Yellow
@@ -62,7 +72,7 @@ if (-not $SkipTests) {
 
 # 4. Build release binaries (MinDrop.exe + MinSetup stub + SFX packager)
 Write-Host "==> [3/6] Building release binaries (mindrop-iced + mindrop-setup)..." -ForegroundColor Cyan
-cargo build --release -p mindrop-iced -p mindrop-setup
+cargo build --release @LockArgs -p mindrop-iced -p mindrop-setup
 if ($LASTEXITCODE -ne 0) { throw "cargo build --release failed" }
 
 $TargetRel = Join-Path $Root "target\release"
@@ -126,28 +136,68 @@ if (-not $SkipInstaller) {
     $ShaContent = "$SetupHash  $SetupFileName`n$AppHash  win-x64/MinDrop.exe`n"
     [System.IO.File]::WriteAllText($ShaSumsPath, $ShaContent, $Utf8NoBom)
 
+    $MinSupported = "2.0.0"
+    $AssetUrl = "https://github.com/$Repo/releases/download/v$Version/$SetupFileName"
+    $Ed25519Sig = ""
+    if (-not [string]::IsNullOrWhiteSpace($env:MINDROP_RELEASE_ED25519_KEY)) {
+        Write-Host "    Signing latest.json manifest asset with Ed25519..." -ForegroundColor Cyan
+        $Ed25519Sig = (& $PackagerExe --sign-manifest --key-env MINDROP_RELEASE_ED25519_KEY --version $Version --min-supported $MinSupported --file-name $SetupFileName --size-bytes $SetupSizeBytes --sha256 $SetupHash --url $AssetUrl).Trim()
+        if ($LASTEXITCODE -ne 0 -or $Ed25519Sig.Length -ne 128) {
+            throw "Ed25519 manifest signing failed"
+        }
+    } else {
+        Write-Warning "MINDROP_RELEASE_ED25519_KEY not set — latest.json ed25519Signature left empty."
+    }
+
+    $NotesVi = "- MinDrop v$Version Pure Rust Native Iced 0.14 (Sequoia Aegean Teal · mindrop-kit độc lập): truyền P2P QUIC 50GB+ có Pause/Resume 2 chiều & kiểm tra dung lượng đĩa, Win11 WM_STYLECHANGING borderless maximize guard, Khay Kính nổi bám mép, Cổng QR Web 2 chiều đồng bộ tệp trực tiếp (RFC 5987, upload nối tiếp 4 MiB, kéo thả thư mục & Dark/Light theo hệ thống), Quick Tunnel 4G/5G ghim SHA-256, Tự động Cập nhật xác minh chữ ký Ed25519 + SHA-256 & bộ cài Split-Hero MinSetup."
+    $NotesEn = "- MinDrop v$Version Pure Rust Native Iced 0.14 (Sequoia Aegean Teal · standalone mindrop-kit): 50GB+ P2P QUIC transfers with 2-way Pause/Resume & disk pre-check, Win11 WM_STYLECHANGING borderless maximize guard, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987 Unicode filenames, 4 MiB resumable upload, folder drag-and-drop & system-aware Light/Dark theme), SHA-256 pinned 4G/5G Quick Tunnel, in-app Ed25519 + SHA-256 Auto-Updater & Split-Hero MinSetup."
+
     $Manifest = [ordered]@{
         version             = $Version
         publishedAt         = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-        minSupportedVersion = "2.0.0"
-        notesVi             = "- MinDrop v$Version Pure Rust Native Iced 0.14 (Sequoia Aegean Teal · mindrop-kit độc lập): truyền P2P QUIC 50GB+ có Pause/Resume 2 chiều & kiểm tra dung lượng đĩa, Khay Kính nổi bám mép, Cổng QR Web 2 chiều đồng bộ tệp trực tiếp (hỗ trợ tên tiếng Việt RFC 5987, upload nối tiếp 4 MiB, kéo thả thư mục & Dark/Light theo hệ thống), Quick Tunnel 4G/5G ghim SHA-256, Tự động Cập nhật trong ứng dụng & bộ cài Split-Hero MinSetup."
-        notesEn             = "- MinDrop v$Version Pure Rust Native Iced 0.14 (Sequoia Aegean Teal · standalone mindrop-kit): 50GB+ P2P QUIC transfers with 2-way Pause/Resume & disk pre-check, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987 Unicode filenames, 4 MiB resumable upload, folder drag-and-drop & system-aware Light/Dark theme), SHA-256 pinned 4G/5G Quick Tunnel, in-app SHA-256 Auto-Updater & Split-Hero MinSetup."
+        minSupportedVersion = $MinSupported
+        notesVi             = $NotesVi
+        notesEn             = $NotesEn
         releasePageUrl      = "https://github.com/$Repo/releases/tag/v$Version"
         windowsX64          = [ordered]@{
-            url       = "https://github.com/$Repo/releases/download/v$Version/$SetupFileName"
-            sha256    = $SetupHash
-            sizeBytes = $SetupSizeBytes
-            fileName  = $SetupFileName
+            url              = $AssetUrl
+            sha256           = $SetupHash
+            sizeBytes        = $SetupSizeBytes
+            fileName         = $SetupFileName
+            ed25519Signature = $Ed25519Sig
         }
     }
     $ManifestPath = Join-Path $DistRoot "latest.json"
     [System.IO.File]::WriteAllText($ManifestPath, ($Manifest | ConvertTo-Json -Depth 4), $Utf8NoBom)
+
+    $ReleaseNotesPath = Join-Path $DistRoot "RELEASE_NOTES.md"
+    $ReleaseNotes = @"
+## MinDrop v$Version — Sequoia Aegean Teal (Pure Rust Native Iced 0.14)
+
+### Điểm nổi bật (Tiếng Việt)
+$NotesVi
+
+### Highlights (English)
+$NotesEn
+
+---
+
+### Release Assets (Windows 10/11 x64)
+- **$SetupFileName** ($SetupSizeMb MB) — Split-Hero MinSetup SFX Installer (LZMA2 + BLAKE3 + SHA-256)
+- **MinDrop.exe** ($AppSizeMb MB) — Standalone Pure Rust Portable Binary
+- **SHA256SUMS.txt** & **latest.json** (Ed25519 + SHA-256 verified manifest)
+"@
+    [System.IO.File]::WriteAllText($ReleaseNotesPath, $ReleaseNotes, $Utf8NoBom)
 
     Write-Host ""
     Write-Host "MINDROP PURE RUST RELEASE COMPLETE!" -ForegroundColor Green
     Write-Host "  Portable EXE : $StageDir\MinDrop.exe ($AppSizeMb MB)" -ForegroundColor Green
     Write-Host "  MinSetup SFX : $SetupExe ($SetupSizeMb MB)" -ForegroundColor Green
     Write-Host "  SHA-256      : $SetupHash" -ForegroundColor DarkCyan
+    if (-not [string]::IsNullOrWhiteSpace($Ed25519Sig)) {
+        Write-Host "  Ed25519 Sig  : $($Ed25519Sig.Substring(0, 24))..." -ForegroundColor DarkCyan
+    }
     Write-Host "  Checksums    : $ShaSumsPath" -ForegroundColor DarkCyan
     Write-Host "  Manifest     : $ManifestPath" -ForegroundColor DarkCyan
+    Write-Host "  Notes        : $ReleaseNotesPath" -ForegroundColor DarkCyan
 }

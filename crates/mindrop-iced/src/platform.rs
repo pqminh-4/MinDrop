@@ -165,6 +165,30 @@ pub fn format_startup_command(exe_path: &Path) -> String {
     format!("\"{}\" --minimized", exe_path.display())
 }
 
+/// Pure Win32 `GWL_STYLE` sanitizer for frameless windows: clears `WS_SYSMENU` (`0x0008_0000`)
+/// so Windows 11 DWM never paints ghost native caption buttons (`_ [] x`) or a white caption
+/// strip when `winit` refreshes window styles during Maximize / Restore / Aero Snap.
+pub const fn sanitize_frameless_style(style: u32) -> u32 {
+    const WS_SYSMENU_BIT: u32 = 0x0008_0000;
+    style & !WS_SYSMENU_BIT
+}
+
+/// Win32 `COLORREF` (`0x00BBGGRR`) matching MinDrop's Sequoia Dark (`#101518`) or
+/// Warm Porcelain Light (`#F5F7F8`) canvas for `DWMWA_CAPTION_COLOR`.
+pub const fn dwm_caption_colorref(is_light: bool) -> u32 {
+    if is_light {
+        0x00F8_F7F5 // #F5F7F8
+    } else {
+        0x0018_1510 // #101518
+    }
+}
+
+/// Installs the Win11 `WM_STYLECHANGING` borderless maximize guard and synchronizes DWM
+/// dark/light polarity, rounded corners, and caption tint on the given Iced window.
+pub fn install_win11_frameless_guard(id: window::Id, is_light: bool) -> iced::Task<()> {
+    win::install_frameless_maximize_guard(id, is_light)
+}
+
 // ============================================================================
 // Windows Implementation
 // ============================================================================
@@ -176,8 +200,12 @@ mod win {
     use std::os::windows::ffi::OsStrExt;
     use std::ptr::{null, null_mut};
     use windows_sys::Win32::Foundation::{
-        CloseHandle, GetLastError, ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, HANDLE, HWND, LPARAM,
-        LRESULT, POINT, RECT, WPARAM,
+        CloseHandle, GetLastError, BOOL, ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, HANDLE, HWND,
+        LPARAM, LRESULT, POINT, RECT, WPARAM,
+    };
+    use windows_sys::Win32::Graphics::Dwm::{
+        DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
+        DWMWCP_ROUND,
     };
     use windows_sys::Win32::Graphics::Gdi::{
         CreateBitmap, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, BITMAPINFO,
@@ -197,21 +225,116 @@ mod win {
         GetAsyncKeyState, VK_LBUTTON, VK_MENU, VK_SHIFT,
     };
     use windows_sys::Win32::UI::Shell::{
-        ShellExecuteW, Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE,
-        NIM_MODIFY, NOTIFYICONDATAW,
+        DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass, ShellExecuteW, Shell_NotifyIconW,
+        NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         AllowSetForegroundWindow, AppendMenuW, ChangeWindowMessageFilterEx, CreateIconIndirect,
         CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu, DestroyWindow,
         DispatchMessageW, FindWindowW, GetCursorPos, GetMessageW, GetSystemMetrics,
-        GetWindowThreadProcessId, KillTimer, LoadImageW, PostMessageW, PostQuitMessage,
-        RegisterClassW, RegisterWindowMessageW, SetForegroundWindow, SetTimer,
-        SystemParametersInfoW, TrackPopupMenu, TranslateMessage, UnregisterClassW, HICON,
-        ICONINFO, IMAGE_ICON, LR_DEFAULTCOLOR, LR_SHARED, MF_SEPARATOR, MF_STRING, MSG,
-        MSGFLT_ALLOW, SM_CXSMICON, SM_CYSMICON, SPI_GETWORKAREA, SW_SHOWNORMAL, TPM_BOTTOMALIGN,
-        TPM_LEFTALIGN, TPM_RETURNCMD, WM_APP, WM_CANCELMODE, WM_DESTROY, WM_LBUTTONDBLCLK,
-        WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW,
+        GetWindowLongPtrW, GetWindowThreadProcessId, KillTimer, LoadImageW, PostMessageW,
+        PostQuitMessage, RegisterClassW, RegisterWindowMessageW, SetForegroundWindow, SetTimer,
+        SetWindowLongPtrW, SetWindowPos, SystemParametersInfoW, TrackPopupMenu, TranslateMessage,
+        UnregisterClassW, GWL_STYLE, HICON, ICONINFO, IMAGE_ICON, LR_DEFAULTCOLOR, LR_SHARED,
+        MF_SEPARATOR, MF_STRING, MSG, MSGFLT_ALLOW, SM_CXSMICON, SM_CYSMICON, SPI_GETWORKAREA,
+        STYLESTRUCT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+        SW_SHOWNORMAL, TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RETURNCMD, WM_APP, WM_CANCELMODE,
+        WM_DESTROY, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_NCDESTROY, WM_NULL, WM_RBUTTONUP,
+        WM_SETTINGCHANGE, WM_STYLECHANGING, WM_TIMER, WNDCLASSW, WS_SYSMENU,
     };
+
+    const MINDROP_FRAMELESS_SUBCLASS_ID: usize = 0x4D44_4647; // "MDFG"
+    const DWMWA_CAPTION_COLOR_ATTR: u32 = 35;
+
+    /// Win32 window subclass proc that permanently strips `WS_SYSMENU` from `GWL_STYLE`
+    /// inside `WM_STYLECHANGING` before Windows applies style updates.
+    ///
+    /// `winit 0.30`'s `WindowFlags::apply_diff` reconstructs `GWL_STYLE` with `WS_SYSMENU`
+    /// on maximize, restore, minimize, and Aero Snap; without this guard Windows 11 DWM
+    /// flashes a white native caption strip or paints ghost native `_ [] x` buttons.
+    unsafe extern "system" fn frameless_style_guard_proc(
+        hwnd: HWND,
+        msg: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+        uid_subclass: usize,
+        _dw_ref_data: usize,
+    ) -> LRESULT {
+        if msg == WM_STYLECHANGING && (wparam as i32) == GWL_STYLE && lparam != 0 {
+            let ss = &mut *(lparam as *mut STYLESTRUCT);
+            ss.styleNew = sanitize_frameless_style(ss.styleNew);
+        } else if msg == WM_NCDESTROY {
+            let _ = RemoveWindowSubclass(hwnd, Some(frameless_style_guard_proc), uid_subclass);
+        }
+        DefSubclassProc(hwnd, msg, wparam, lparam)
+    }
+
+    fn apply_frameless_maximize_guard_to_window(win: &dyn window::Window, is_light: bool) {
+        use core::ffi::c_void;
+        use window::raw_window_handle::RawWindowHandle;
+
+        let hwnd: HWND = match win.window_handle() {
+            Ok(handle) => match handle.as_raw() {
+                RawWindowHandle::Win32(h) => h.hwnd.get() as *mut c_void,
+                _ => return,
+            },
+            Err(_) => return,
+        };
+
+        unsafe {
+            // 1. Idempotently attach Win32 WM_STYLECHANGING subclass guard and strip WS_SYSMENU now.
+            let _ = SetWindowSubclass(
+                hwnd,
+                Some(frameless_style_guard_proc),
+                MINDROP_FRAMELESS_SUBCLASS_ID,
+                0,
+            );
+            let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+            if (style & (WS_SYSMENU as isize)) != 0 {
+                let sanitized = sanitize_frameless_style(style as u32) as isize;
+                SetWindowLongPtrW(hwnd, GWL_STYLE, sanitized);
+                let _ = SetWindowPos(
+                    hwnd,
+                    null_mut(),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+
+            // 2. Sync Win11 DWM dark/light polarity, rounded corners, and caption color tint
+            //    so maximize/snap transitions never flash a bright white native titlebar.
+            let dark_val: BOOL = if is_light { 0 } else { 1 };
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
+                &dark_val as *const BOOL as *const c_void,
+                core::mem::size_of::<BOOL>() as u32,
+            );
+            let round = DWMWCP_ROUND;
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+                &round as *const _ as *const c_void,
+                core::mem::size_of_val(&round) as u32,
+            );
+            let caption_color = dwm_caption_colorref(is_light);
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_CAPTION_COLOR_ATTR,
+                &caption_color as *const u32 as *const c_void,
+                core::mem::size_of::<u32>() as u32,
+            );
+        }
+    }
+
+    pub fn install_frameless_maximize_guard(id: window::Id, is_light: bool) -> iced::Task<()> {
+        window::run(id, move |win| {
+            apply_frameless_maximize_guard_to_window(win, is_light);
+        })
+    }
 
     const SINGLE_INSTANCE_MUTEX_NAME: &str = "Local\\MinDrop_Desktop_SingleInstance_v1";
     const TRAY_WND_CLASS: &str = "MinDropTrayHiddenWndClass";
@@ -993,6 +1116,10 @@ mod win {
             Self
         }
     }
+
+    pub fn install_frameless_maximize_guard(_id: window::Id, _is_light: bool) -> iced::Task<()> {
+        iced::Task::none()
+    }
 }
 
 pub use win::{
@@ -1026,5 +1153,23 @@ mod tests {
     #[test]
     fn loads_embedded_window_icon_successfully() {
         assert!(load_window_icon().is_some());
+    }
+
+    #[test]
+    fn sanitizes_frameless_win32_style_and_caption_colors() {
+        const WS_CAPTION: u32 = 0x00C0_0000;
+        const WS_THICKFRAME: u32 = 0x0004_0000;
+        const WS_SYSMENU: u32 = 0x0008_0000;
+        const WS_MAXIMIZEBOX: u32 = 0x0001_0000;
+
+        let raw = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MAXIMIZEBOX;
+        let sanitized = sanitize_frameless_style(raw);
+        assert_eq!(sanitized & WS_SYSMENU, 0, "WS_SYSMENU must be stripped");
+        assert_ne!(sanitized & WS_CAPTION, 0, "WS_CAPTION preserved for Aero Snap");
+        assert_ne!(sanitized & WS_THICKFRAME, 0, "WS_THICKFRAME preserved for resize");
+        assert_ne!(sanitized & WS_MAXIMIZEBOX, 0, "WS_MAXIMIZEBOX preserved");
+
+        assert_eq!(dwm_caption_colorref(false), 0x0018_1510);
+        assert_eq!(dwm_caption_colorref(true), 0x00F8_F7F5);
     }
 }

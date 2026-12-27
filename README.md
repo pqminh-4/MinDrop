@@ -12,8 +12,11 @@ MinDrop/
 │   ├── mindrop-iced/    # Ứng dụng Desktop Pure Rust Iced 0.14 (System Tray, Single-Instance, EdgeShelf)
 │   └── mindrop-setup/   # Bộ cài đặt Split-Hero MinSetup (Single-File LZMA2 SFX + BLAKE3 & SHA-256)
 ├── web-portal/          # Giao diện di động React 19 + Tailwind v4 (Sequoia Aegean Teal CSS) nhúng vào mindrop-core
-└── scripts/
-    └── build-release.ps1
+├── scripts/
+│   └── build-release.ps1
+└── .github/workflows/
+    ├── ci.yml
+    └── release.yml
 ```
 
 ## Tính năng nổi bật

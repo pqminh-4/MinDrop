@@ -278,6 +278,10 @@ pub struct ReleaseAssetInfo {
     pub sha256: String,
     pub size_bytes: u64,
     pub file_name: String,
+    /// Hex (128 chars) or Base64-encoded 64-byte Ed25519 signature over the canonical
+    /// `mindrop-release-v1` manifest payload binding version, filename, size, sha256 & URL.
+    #[serde(default)]
+    pub ed25519_signature: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -302,8 +306,12 @@ pub struct ReleaseManifest {
 pub struct UpdateCheckResult {
     pub current_version: String,
     pub latest_version: String,
+    #[serde(default)]
+    pub min_supported_version: String,
     pub update_available: bool,
     pub mandatory: bool,
+    #[serde(default)]
+    pub signature_verified: bool,
     pub notes_vi: String,
     pub notes_en: String,
     pub release_page_url: String,

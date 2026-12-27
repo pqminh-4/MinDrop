@@ -372,9 +372,9 @@ impl MinDropApp {
                 section_heading(
                     t,
                     if self.is_vi {
-                        "CẬP NHẬT PHẦN MỀM TỰ ĐỘNG (SHA-256 VERIFIED)"
+                        "CẬP NHẬT PHẦN MỀM TỰ ĐỘNG (ED25519 + SHA-256 VERIFIED)"
                     } else {
-                        "IN-APP AUTO-UPDATER (SHA-256 VERIFIED)"
+                        "IN-APP AUTO-UPDATER (ED25519 + SHA-256 VERIFIED)"
                     },
                 ),
                 Space::new().width(Length::Fill),
@@ -520,9 +520,14 @@ impl MinDropApp {
                 if let Some(asset) = &upd.asset {
                     box_col = box_col.push(
                         text(format!(
-                            "{} · {} · SHA-256: {}...",
+                            "{} · {} · {} · SHA-256: {}...",
                             asset.file_name,
                             format_bytes(asset.size_bytes),
+                            if upd.signature_verified {
+                                "Ed25519 ✓"
+                            } else {
+                                "Ed25519"
+                            },
                             &asset.sha256[..asset.sha256.len().min(16)],
                         ))
                         .font(MONO_MEDIUM)
@@ -578,9 +583,9 @@ impl MinDropApp {
                         box_col = box_col.push(
                             row![
                                 text(if self.is_vi {
-                                    "Đã xác minh SHA-256 thành công. MinDrop sẽ đóng và cài bản mới tự động."
+                                    "Đã xác minh Ed25519 + SHA-256 thành công. MinDrop sẽ đóng và cài bản mới tự động."
                                 } else {
-                                    "SHA-256 verified. MinDrop will close and run silent update automatically."
+                                    "Ed25519 + SHA-256 verified. MinDrop will close and run silent update automatically."
                                 })
                                 .font(UI_MEDIUM)
                                 .size(11.5)
@@ -627,9 +632,9 @@ impl MinDropApp {
                         box_col = box_col.push(
                             button(
                                 text(if self.is_vi {
-                                    "Tải & Xác minh SHA-256"
+                                    "Tải & Xác minh Ed25519 + SHA-256"
                                 } else {
-                                    "Download & Verify SHA-256"
+                                    "Download & Verify Ed25519 + SHA-256"
                                 })
                                 .font(UI_SEMIBOLD)
                                 .size(12.0),

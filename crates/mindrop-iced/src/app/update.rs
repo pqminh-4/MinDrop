@@ -22,14 +22,17 @@ impl MinDropApp {
         match msg {
             Message::WindowOpened(kind, id) => {
                 self.windows.insert(id, kind);
+                let guard = platform::install_win11_frameless_guard(id, self.theme_mode.is_light())
+                    .discard();
                 match kind {
                     WindowKind::Main => {
                         self.main_id = Some(id);
-                        Task::none()
+                        guard
                     }
                     WindowKind::EdgeShelf => {
                         self.shelf_id = Some(id);
                         Task::batch([
+                            guard,
                             window::scale_factor(id).map(Message::ShelfScaleKnown),
                             self.snap_shelf_task(),
                         ])
@@ -1046,10 +1049,14 @@ impl MinDropApp {
                 ) {
                     return Task::none();
                 }
-                let Some(asset) = self
+                let Some((version, min_supported, asset)) = self
                     .update_check
                     .as_ref()
-                    .and_then(|c| c.asset.clone())
+                    .and_then(|c| {
+                        c.asset.clone().map(|a| {
+                            (c.latest_version.clone(), c.min_supported_version.clone(), a)
+                        })
+                    })
                 else {
                     return self.show_toast(
                         if self.is_vi {
@@ -1072,7 +1079,7 @@ impl MinDropApp {
                     error: None,
                 };
                 Task::perform(
-                    async move { handle.download_update(asset).await },
+                    async move { handle.download_update(version, min_supported, asset).await },
                     Message::UpdateDownloadFinished,
                 )
             }
@@ -1095,9 +1102,9 @@ impl MinDropApp {
                 self.update_progress.installer_path = Some(path.to_string_lossy().to_string());
                 self.show_toast(
                     if self.is_vi {
-                        "Đã tải & xác minh SHA-256 thành công! Nhấn 'Cài đặt bản mới' để cập nhật."
+                        "Đã xác minh Ed25519 + SHA-256 thành công! Nhấn 'Cài đặt bản mới' để cập nhật."
                     } else {
-                        "Installer downloaded & SHA-256 verified! Click 'Install Update' to apply."
+                        "Installer Ed25519 + SHA-256 verified! Click 'Install Update' to apply."
                     },
                     false,
                 )
@@ -1184,6 +1191,7 @@ impl MinDropApp {
                 self.sync_platform_settings();
 
                 let mut tasks = Vec::new();
+                tasks.push(self.sync_frameless_window_guards());
                 if self.settings.shelf_enabled
                     && self.shelf_id.is_none()
                     && self.qa_capture_path.is_none()
@@ -1440,10 +1448,24 @@ impl MinDropApp {
         }
     }
 
+    fn sync_frameless_window_guards(&self) -> Task<Message> {
+        let is_light = self.theme_mode.is_light();
+        let tasks: Vec<Task<Message>> = self
+            .windows
+            .keys()
+            .copied()
+            .map(|id| platform::install_win11_frameless_guard(id, is_light).discard())
+            .collect();
+        Task::batch(tasks)
+    }
+
     fn apply_and_persist_theme(&mut self, mode: ThemeMode) -> Task<Message> {
         self.theme_mode = mode;
         self.settings.theme = theme_mode_to_str(mode).into();
-        self.persist_current_settings()
+        Task::batch([
+            self.sync_frameless_window_guards(),
+            self.persist_current_settings(),
+        ])
     }
 
     fn apply_and_persist_language(&mut self, is_vi: bool) -> Task<Message> {

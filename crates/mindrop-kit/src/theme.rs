@@ -694,4 +694,88 @@ mod tests {
         assert_eq!(ThemeMode::from_config_str("frost"), ThemeMode::WarmPorcelain);
         assert_eq!(ThemeMode::from_config_str("optical_lite"), ThemeMode::SolidLite);
     }
+
+    fn srgb_channel_to_linear(c: f32) -> f32 {
+        let c = c.clamp(0.0, 1.0);
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    }
+
+    fn relative_luminance(c: Color) -> f32 {
+        0.2126 * srgb_channel_to_linear(c.r)
+            + 0.7152 * srgb_channel_to_linear(c.g)
+            + 0.0722 * srgb_channel_to_linear(c.b)
+    }
+
+    fn composite_over(fg: Color, bg: Color) -> Color {
+        let a = fg.a.clamp(0.0, 1.0);
+        Color::from_rgb(
+            fg.r * a + bg.r * (1.0 - a),
+            fg.g * a + bg.g * (1.0 - a),
+            fg.b * a + bg.b * (1.0 - a),
+        )
+    }
+
+    fn contrast_ratio(fg: Color, bg: Color) -> f32 {
+        let fg_opaque = composite_over(fg, bg);
+        let l1 = relative_luminance(fg_opaque);
+        let l2 = relative_luminance(bg);
+        let (hi, lo) = if l1 >= l2 { (l1, l2) } else { (l2, l1) };
+        (hi + 0.05) / (lo + 0.05)
+    }
+
+    #[test]
+    fn enforces_wcag_aa_contrast_across_all_three_theme_modes() {
+        const WCAG_AA_NORMAL: f32 = 4.5;
+
+        for mode in [
+            ThemeMode::SequoiaDark,
+            ThemeMode::WarmPorcelain,
+            ThemeMode::SolidLite,
+        ] {
+            let t = StudioTheme::new(AppId::MinDrop, mode, None);
+            let card = composite_over(t.surface_card, t.canvas_base);
+            let elevated = composite_over(t.surface_elevated, t.canvas_base);
+            let inset = composite_over(t.surface_inset, card);
+            let rail = composite_over(t.surface_rail, t.canvas_base);
+            let accent_badge = composite_over(t.accent_soft, card);
+            let ok_badge = composite_over(t.ok_bg, card);
+            let warn_badge = composite_over(t.warn_bg, card);
+            let danger_badge = composite_over(t.danger_bg, card);
+
+            let pairs: [(&str, Color, Color); 14] = [
+                ("text_primary on canvas", t.text_primary, t.canvas_base),
+                ("text_primary on card", t.text_primary, card),
+                ("text_primary on elevated", t.text_primary, elevated),
+                ("text_primary on inset", t.text_primary, inset),
+                ("text_primary on rail", t.text_primary, rail),
+                ("text_secondary on card", t.text_secondary, card),
+                ("text_secondary on inset", t.text_secondary, inset),
+                ("text_muted on card", t.text_muted, card),
+                ("accent_text on card", t.accent_text, card),
+                ("accent_text on accent_soft", t.accent_text, accent_badge),
+                ("accent_on_satin on satin_top", t.accent_on_satin, t.accent_satin_top),
+                ("accent_on_satin on satin_bottom", t.accent_on_satin, t.accent_satin_bottom),
+                ("ok_text on ok_bg", t.ok_text, ok_badge),
+                ("warn_text on warn_bg", t.warn_text, warn_badge),
+            ];
+
+            for (name, fg, bg) in pairs {
+                let ratio = contrast_ratio(fg, bg);
+                assert!(
+                    ratio >= WCAG_AA_NORMAL,
+                    "{mode:?} failed WCAG AA for `{name}`: contrast {ratio:.2}:1 < {WCAG_AA_NORMAL}:1"
+                );
+            }
+
+            let danger_ratio = contrast_ratio(t.danger_text, danger_badge);
+            assert!(
+                danger_ratio >= WCAG_AA_NORMAL,
+                "{mode:?} failed WCAG AA for `danger_text on danger_bg`: contrast {danger_ratio:.2}:1 < {WCAG_AA_NORMAL}:1"
+            );
+        }
+    }
 }

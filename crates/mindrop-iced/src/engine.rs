@@ -380,15 +380,26 @@ impl MinDropHandle {
             .map_err(|e| e.to_string())
     }
 
-    pub async fn download_update(&self, asset: ReleaseAssetInfo) -> Result<PathBuf, String> {
+    pub async fn download_update(
+        &self,
+        version: String,
+        min_supported_version: String,
+        asset: ReleaseAssetInfo,
+    ) -> Result<PathBuf, String> {
         let cancel = CancellationToken::new();
         if let Some(prev) = self.update_cancel.write().await.replace(cancel.clone()) {
             prev.cancel();
         }
         let tx = self.event_tx.clone();
-        let res = download_and_verify_installer(&asset, cancel, move |prog| {
-            let _ = tx.send(EngineEvent::UpdateProgress(prog));
-        })
+        let res = download_and_verify_installer(
+            &version,
+            &min_supported_version,
+            &asset,
+            cancel,
+            move |prog| {
+                let _ = tx.send(EngineEvent::UpdateProgress(prog));
+            },
+        )
         .await;
         let _ = self.update_cancel.write().await.take();
         match res {
