@@ -28,7 +28,7 @@ pub const UPDATE_SIGNING_DOMAIN: &str = "mindrop-release-v1";
 /// 2. Store `PRIVATE_KEY_HEX` in GitHub Actions Secret `MINDROP_RELEASE_ED25519_KEY`.
 /// 3. Update this constant with the matching `PUBLIC_KEY_HEX` before tagging the release.
 pub const PINNED_UPDATE_PUBLIC_KEY_HEX: &str =
-    "e1c422d66c3b6ec16b04cbcb214e52987eb5e4bdb31ef86a8c93a7e770589b93";
+    "382b8f32fefdb76b8a8cee46fc9094cf0dbeb7064db5744c2387461b1c1ff952";
 
 static RUSTLS_INIT: Once = Once::new();
 

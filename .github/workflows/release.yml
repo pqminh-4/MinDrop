@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.0.0; leave empty to use Cargo.toml version)'
+        description: 'Release tag (e.g. v2.2.0; leave empty to use Cargo.toml version)'
         required: false
         type: string
       prerelease:
@@ -61,7 +61,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 12
 
       - name: Setup Node 22
         uses: actions/setup-node@v4

@@ -25,6 +25,17 @@ if ($Locked) {
     $LockArgs = @("--locked")
 }
 
+function Invoke-SmokeTest {
+    param(
+        [Parameter(Mandatory = $true)][string]$ExePath,
+        [Parameter(Mandatory = $true)][string]$Label
+    )
+    $proc = Start-Process -FilePath $ExePath -ArgumentList "--smoke-test" -Wait -PassThru -NoNewWindow
+    if ($proc.ExitCode -ne 0) {
+        throw "$Label --smoke-test failed with exit code $($proc.ExitCode)"
+    }
+}
+
 # 1. Read canonical workspace version from root Cargo.toml
 $CargoRaw = [System.IO.File]::ReadAllText((Join-Path $Root "Cargo.toml"))
 $VerMatch = [regex]::Match($CargoRaw, '(?m)^version\s*=\s*"([^"]+)"')
@@ -88,10 +99,8 @@ foreach ($bin in @($AppExe, $StubExe, $PackagerExe)) {
 
 # 5. Run headless smoke tests on compiled release binaries
 Write-Host "==> [4/6] Verifying release binaries (--smoke-test)..." -ForegroundColor Cyan
-& $AppExe --smoke-test
-if ($LASTEXITCODE -ne 0) { throw "MinDrop.exe --smoke-test failed" }
-& $StubExe --smoke-test
-if ($LASTEXITCODE -ne 0) { throw "mindrop-setup-stub.exe --smoke-test failed" }
+Invoke-SmokeTest -ExePath $AppExe -Label "MinDrop.exe"
+Invoke-SmokeTest -ExePath $StubExe -Label "mindrop-setup-stub.exe"
 
 # 6. Stage standalone Pure Rust portable folder (zero .NET / Avalonia DLLs)
 Write-Host "==> [5/6] Staging standalone Pure Rust payload in dist-native/win-x64..." -ForegroundColor Cyan
@@ -115,6 +124,9 @@ if (-not $SkipInstaller) {
     & $PackagerExe --stub $StubExe --out $SetupExe --file (Join-Path $StageDir "MinDrop.exe")
     if ($LASTEXITCODE -ne 0) { throw "mindrop-packager failed" }
     if (-not (Test-Path $SetupExe)) { throw "Missing packaged setup: $SetupExe" }
+
+    # Verify the packed SFX installer boots cleanly in headless smoke-test mode
+    Invoke-SmokeTest -ExePath $SetupExe -Label $SetupFileName
 
     if (-not [string]::IsNullOrWhiteSpace($CertPfxPath) -and (Test-Path $CertPfxPath)) {
         $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue
