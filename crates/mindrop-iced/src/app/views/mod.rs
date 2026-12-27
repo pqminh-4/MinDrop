@@ -49,7 +49,7 @@ impl MinDropApp {
             (
                 NavTab::DropRadar,
                 if self.is_vi { "Radar P2P" } else { "P2P Radar" }.to_string(),
-                if is_light { hex(0x0F7E96) } else { hex(0x2DB6C8) },
+                if is_light { hex(0x168480) } else { hex(0x1E9E99) },
             ),
             (
                 NavTab::Transfers,
@@ -63,7 +63,7 @@ impl MinDropApp {
                 } else {
                     "Transfers".to_string()
                 },
-                if is_light { hex(0x2D6CC7) } else { hex(0x5C9BE8) },
+                if is_light { hex(0x3E6DA8) } else { hex(0x5B89C2) },
             ),
             (
                 NavTab::WebPortal,

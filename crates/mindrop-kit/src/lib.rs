@@ -1,5 +1,6 @@
 //! Self-contained UI kit for MinDrop — macOS Sequoia / Arc Tactile Craft
-//! Palette: Aegean Teal + Sky Slate (Dark: Sequoia Aegean, Light: Warm Porcelain, Lite: Optical Lite).
+//! Palette: Aegean Teal (#1E9E99 / #168480) + Sky Slate (#5B89C2)
+//! Modes: SequoiaDark (#101518), WarmPorcelain (#F5F7F8), SolidLite (0-Blur).
 
 pub mod chrome;
 pub mod fonts;

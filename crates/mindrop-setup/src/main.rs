@@ -24,7 +24,7 @@ use mindrop_setup::win_ops::{
     run_uninstall_blocking, schedule_temp_self_cleanup, try_spawn_temp_uninstaller,
     ExistingInstall, InstallOptions, InstallScope, SetupCliArgs, PRODUCT_VERSION,
 };
-use mindrop_kit::chrome::{crafted_by_badge, minstudio_logo};
+use mindrop_kit::chrome::{crafted_by_badge, logo_handle, minstudio_logo};
 use mindrop_kit::fonts::{
     DISPLAY_BOLD, DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
@@ -78,9 +78,9 @@ fn main() -> iced::Result {
 
     if cli.smoke_test {
         for mode in [
-            ThemeMode::ObsidianAurora,
-            ThemeMode::LuminousPearl,
-            ThemeMode::OpticalLite,
+            ThemeMode::SequoiaDark,
+            ThemeMode::WarmPorcelain,
+            ThemeMode::SolidLite,
         ] {
             let t = StudioTheme::new(AppId::MinDrop, mode, None);
             assert_eq!(t.palette.app, AppId::MinDrop);
@@ -283,15 +283,9 @@ impl SetupApp {
 
         let app = Self {
             cli: cli.clone(),
-            theme_mode: ThemeMode::ObsidianAurora,
+            theme_mode: ThemeMode::SequoiaDark,
             vi,
-            logo: ::image::load_from_memory(APP_ICON_PNG_BYTES)
-                .map(|img| {
-                    let rgba = img.to_rgba8();
-                    let (w, h) = rgba.dimensions();
-                    image::Handle::from_rgba(w, h, rgba.into_raw())
-                })
-                .unwrap_or_else(|_| image::Handle::from_bytes(APP_ICON_PNG_BYTES.to_vec())),
+            logo: logo_handle(),
             footer,
             screen,
             custom_expanded: false,
@@ -358,9 +352,9 @@ impl SetupApp {
             }
             Message::CycleTheme => {
                 self.theme_mode = match self.theme_mode {
-                    ThemeMode::ObsidianAurora => ThemeMode::LuminousPearl,
-                    ThemeMode::LuminousPearl => ThemeMode::OpticalLite,
-                    ThemeMode::OpticalLite => ThemeMode::ObsidianAurora,
+                    ThemeMode::SequoiaDark => ThemeMode::WarmPorcelain,
+                    ThemeMode::WarmPorcelain => ThemeMode::SolidLite,
+                    ThemeMode::SolidLite => ThemeMode::SequoiaDark,
                 };
                 Task::none()
             }
@@ -970,6 +964,7 @@ impl SetupApp {
                     column![
                         row![
                             text_input(r"C:\Program Files\MinDrop", &self.install_dir)
+                                .size(12.5)
                                 .on_input(Message::InstallDirChanged)
                                 .padding(Padding::from([7, 10]))
                                 .style(glass_input_style(t)),

@@ -23,9 +23,15 @@ fn decoded_logo_handle() -> &'static image::Handle {
     })
 }
 
+/// Returns the synchronously decoded MinLogo v2.0 RGBA handle cached in `OnceLock`
+/// so Frame 0 renders crisply on both `wgpu` and `tiny-skia` across desktop and setup.
+pub fn logo_handle() -> image::Handle {
+    decoded_logo_handle().clone()
+}
+
 /// Renders the official MinLogo v2.0 brand mark (sharp RGBA handle for both wgpu & tiny-skia).
 pub fn minstudio_logo<'a, M: 'a>(size: f32) -> Element<'a, M> {
-    image(decoded_logo_handle().clone())
+    image(logo_handle())
         .width(Length::Fixed(size))
         .height(Length::Fixed(size))
         .into()

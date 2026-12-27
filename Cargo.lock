@@ -3661,7 +3661,6 @@ dependencies = [
  "tokio-util",
  "tower",
  "tracing",
- "tracing-subscriber",
  "uuid",
  "windows-sys 0.59.0",
 ]
@@ -3692,6 +3691,8 @@ version = "2.0.0"
 dependencies = [
  "iced",
  "image",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

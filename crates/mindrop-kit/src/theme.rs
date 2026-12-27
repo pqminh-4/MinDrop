@@ -6,45 +6,86 @@
 
 use iced::widget::{button, container, progress_bar, scrollable, text_input};
 use iced::{gradient, Background, Border, Color, Radians, Shadow, Theme, Vector};
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppId {
     MinDrop,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum ThemeMode {
-    /// Sequoia Aegean Dark — Deep slate canvas with Aegean Teal + Sky Slate wash
+    /// Sequoia Aegean Dark — Deep slate canvas (#101518) with Aegean Teal + Sky Slate wash
     #[default]
-    ObsidianAurora,
-    /// Warm Porcelain Light — Alabaster surface with Aegean Mist + Sky Slate tint
-    LuminousPearl,
-    /// Optical Lite — Crisp flat opaque slate for low-spec / reduced-transparency hardware
-    OpticalLite,
+    #[serde(
+        alias = "ObsidianAurora",
+        alias = "obsidian_aurora",
+        alias = "obsidian",
+        alias = "sequoia_dark",
+        alias = "sequoia",
+        alias = "dark"
+    )]
+    SequoiaDark,
+    /// Warm Porcelain Light — Alabaster surface (#F5F7F8) with Aegean Mist + Sky Slate tint
+    #[serde(
+        alias = "LuminousPearl",
+        alias = "luminous_pearl",
+        alias = "warm_porcelain",
+        alias = "porcelain",
+        alias = "frost",
+        alias = "pearl",
+        alias = "light"
+    )]
+    WarmPorcelain,
+    /// Solid Lite (0-Blur) — Crisp flat opaque slate for low-spec / reduced-transparency hardware
+    #[serde(
+        alias = "OpticalLite",
+        alias = "optical_lite",
+        alias = "solid_lite",
+        alias = "lite"
+    )]
+    SolidLite,
 }
 
 impl ThemeMode {
     pub fn is_light(self) -> bool {
-        matches!(self, Self::LuminousPearl)
+        matches!(self, Self::WarmPorcelain)
     }
 
     pub fn is_lite(self) -> bool {
-        matches!(self, Self::OpticalLite)
+        matches!(self, Self::SolidLite)
+    }
+
+    pub fn from_config_str(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "warm_porcelain" | "warmporcelain" | "porcelain" | "frost" | "pearl"
+            | "luminous_pearl" | "luminouspearl" | "light" => Self::WarmPorcelain,
+            "solid_lite" | "solidlite" | "lite" | "optical_lite" | "opticallite" => Self::SolidLite,
+            _ => Self::SequoiaDark,
+        }
+    }
+
+    pub fn as_config_str(self) -> &'static str {
+        match self {
+            Self::SequoiaDark => "sequoia_dark",
+            Self::WarmPorcelain => "warm_porcelain",
+            Self::SolidLite => "solid_lite",
+        }
     }
 
     pub fn label_vi(self) -> &'static str {
         match self {
-            Self::ObsidianAurora => "Tối Sequoia",
-            Self::LuminousPearl => "Sáng Porcelain",
-            Self::OpticalLite => "Tối Giản",
+            Self::SequoiaDark => "Tối Sequoia",
+            Self::WarmPorcelain => "Sáng Porcelain",
+            Self::SolidLite => "Tối Giản",
         }
     }
 
     pub fn label_en(self) -> &'static str {
         match self {
-            Self::ObsidianAurora => "Sequoia Dark",
-            Self::LuminousPearl => "Porcelain Light",
-            Self::OpticalLite => "Optical Lite",
+            Self::SequoiaDark => "Sequoia Dark",
+            Self::WarmPorcelain => "Warm Porcelain",
+            Self::SolidLite => "Solid Lite",
         }
     }
 }
@@ -110,28 +151,28 @@ impl StudioTheme {
     pub fn new(app: AppId, mode: ThemeMode, _custom_accent: Option<Color>) -> Self {
         let palette = PaletteInfo { app, mode };
         match mode {
-            ThemeMode::ObsidianAurora => Self {
+            ThemeMode::SequoiaDark => Self {
                 palette,
-                canvas_base: hex(0x101417),
-                surface_card: rgba(0x171E24, 0.86),
-                surface_elevated: rgba(0x1C242B, 0.92),
-                surface_inset: rgba(0x0E1318, 0.80),
-                surface_subtle: rgba(0x202A33, 0.62),
-                surface_rail: rgba(0x13191E, 0.88),
-                border_hairline: rgba(0xE8F4F8, 0.10),
-                border_strong: rgba(0xE8F4F8, 0.17),
-                text_primary: hex(0xF1F6F9),
-                text_secondary: hex(0xA6B6C2),
-                text_muted: hex(0x738492),
-                accent_from: hex(0x2DB6C8),
-                accent_to: hex(0x5C9BE8),
-                accent_satin_top: hex(0x1E8FA5),
-                accent_satin_bottom: hex(0x15768A),
-                accent_satin_edge: rgba(0x7CE1EE, 0.34),
+                canvas_base: hex(0x101518),
+                surface_card: rgba(0x171F24, 0.86),
+                surface_elevated: rgba(0x1C252B, 0.92),
+                surface_inset: rgba(0x0E1317, 0.82),
+                surface_subtle: rgba(0x202A32, 0.64),
+                surface_rail: rgba(0x131A1F, 0.88),
+                border_hairline: rgba(0xE8F4F6, 0.10),
+                border_strong: rgba(0xE8F4F6, 0.18),
+                text_primary: hex(0xF1F6F8),
+                text_secondary: hex(0xA6B7C3),
+                text_muted: hex(0x7F919F),
+                accent_from: hex(0x1E9E99),
+                accent_to: hex(0x5B89C2),
+                accent_satin_top: hex(0x168480),
+                accent_satin_bottom: hex(0x116B68),
+                accent_satin_edge: rgba(0x6CDCD6, 0.34),
                 accent_on_satin: hex(0xFFFFFF),
-                accent_soft: rgba(0x2DB6C8, 0.14),
-                accent_border: rgba(0x4CCCE0, 0.34),
-                accent_text: hex(0x63D6E6),
+                accent_soft: rgba(0x1E9E99, 0.15),
+                accent_border: rgba(0x4CCAC4, 0.34),
+                accent_text: hex(0x54D3CD),
                 ok: rgba(0x34B88A, 0.45),
                 ok_bg: rgba(0x34B88A, 0.14),
                 ok_text: hex(0x6EE0B8),
@@ -142,60 +183,60 @@ impl StudioTheme {
                 danger_bg: rgba(0xE06370, 0.15),
                 danger_text: hex(0xF497A1),
             },
-            ThemeMode::LuminousPearl => Self {
+            ThemeMode::WarmPorcelain => Self {
                 palette,
-                canvas_base: hex(0xF4F7F9),
-                surface_card: rgba(0xFFFFFF, 0.86),
-                surface_elevated: rgba(0xFFFFFF, 0.94),
-                surface_inset: rgba(0xEAF0F4, 0.84),
-                surface_subtle: rgba(0xE2EAF0, 0.72),
-                surface_rail: rgba(0xF7FAFC, 0.88),
-                border_hairline: rgba(0x0F1C26, 0.09),
-                border_strong: rgba(0x0F1C26, 0.16),
-                text_primary: hex(0x121D26),
-                text_secondary: hex(0x4A5B68),
-                text_muted: hex(0x708290),
-                accent_from: hex(0x0F7E96),
-                accent_to: hex(0x2D6CC7),
-                accent_satin_top: hex(0x148299),
-                accent_satin_bottom: hex(0x0E6B7F),
-                accent_satin_edge: rgba(0x0A5363, 0.35),
+                canvas_base: hex(0xF5F7F8),
+                surface_card: rgba(0xFFFFFF, 0.88),
+                surface_elevated: rgba(0xFFFFFF, 0.95),
+                surface_inset: rgba(0xEBF0F2, 0.86),
+                surface_subtle: rgba(0xE2E9ED, 0.76),
+                surface_rail: rgba(0xF7F9FA, 0.90),
+                border_hairline: rgba(0x0F1C24, 0.09),
+                border_strong: rgba(0x0F1C24, 0.16),
+                text_primary: hex(0x121D24),
+                text_secondary: hex(0x435562),
+                text_muted: hex(0x566875),
+                accent_from: hex(0x168480),
+                accent_to: hex(0x3E6DA8),
+                accent_satin_top: hex(0x168480),
+                accent_satin_bottom: hex(0x116B68),
+                accent_satin_edge: rgba(0x0B4F4D, 0.34),
                 accent_on_satin: hex(0xFFFFFF),
-                accent_soft: rgba(0x0F7E96, 0.10),
-                accent_border: rgba(0x0F7E96, 0.30),
-                accent_text: hex(0x0C6A80),
+                accent_soft: rgba(0x168480, 0.10),
+                accent_border: rgba(0x168480, 0.30),
+                accent_text: hex(0x0E6B68),
                 ok: rgba(0x158A60, 0.36),
                 ok_bg: rgba(0x158A60, 0.11),
                 ok_text: hex(0x0E6E4B),
                 warn: rgba(0xB87314, 0.36),
                 warn_bg: rgba(0xD98A1A, 0.12),
-                warn_text: hex(0x9A5B0C),
+                warn_text: hex(0x8A5008),
                 danger: rgba(0xC93B4B, 0.36),
                 danger_bg: rgba(0xC93B4B, 0.11),
-                danger_text: hex(0xA62938),
+                danger_text: hex(0xA62434),
             },
-            ThemeMode::OpticalLite => Self {
+            ThemeMode::SolidLite => Self {
                 palette,
-                canvas_base: hex(0x14191D),
-                surface_card: hex(0x1B2228),
-                surface_elevated: hex(0x212930),
+                canvas_base: hex(0x101518),
+                surface_card: hex(0x182025),
+                surface_elevated: hex(0x1E272D),
                 surface_inset: hex(0x12171B),
-                surface_subtle: hex(0x242D35),
-                surface_rail: hex(0x171D22),
-                border_hairline: rgba(0xE8F4F8, 0.11),
-                border_strong: rgba(0xE8F4F8, 0.18),
-                text_primary: hex(0xF1F6F9),
-                text_secondary: hex(0xA6B6C2),
-                text_muted: hex(0x738492),
-                accent_from: hex(0x2DB6C8),
-                accent_to: hex(0x5C9BE8),
-                accent_satin_top: hex(0x1C899E),
-                accent_satin_bottom: hex(0x157387),
-                accent_satin_edge: rgba(0x7CE1EE, 0.32),
+                surface_subtle: hex(0x232D34),
+                surface_rail: hex(0x151C20),
+                border_hairline: rgba(0xE8F4F6, 0.11),
+                border_strong: rgba(0xE8F4F6, 0.18),
+                text_primary: hex(0xF1F6F8),
+                text_secondary: hex(0xA6B7C3),
+                text_muted: hex(0x7F919F),
+                accent_from: hex(0x1E9E99),
+                accent_to: hex(0x5B89C2),
+                accent_satin_top: hex(0x168480),
+                accent_satin_bottom: hex(0x116B68),
+                accent_satin_edge: rgba(0x6CDCD6, 0.32),
                 accent_on_satin: hex(0xFFFFFF),
-                accent_soft: rgba(0x2DB6C8, 0.14),
-                accent_border: rgba(0x4CCCE0, 0.34),
-                accent_text: hex(0x63D6E6),
+                accent_soft: rgba(0x1E9E99, 0.15),
+                accent_border: rgba(0x4CCAC4, 0.34),
+                accent_text: hex(0x54D3CD),
                 ok: rgba(0x34B88A, 0.45),
                 ok_bg: rgba(0x34B88A, 0.14),
                 ok_text: hex(0x6EE0B8),
@@ -614,4 +655,43 @@ fn mix(a: Color, b: Color, t: f32) -> Color {
         a.b + (b.b - a.b) * t,
         a.a + (b.a - a.a) * t,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deserializes_canonical_and_legacy_theme_mode_names() {
+        for (raw, expected) in [
+            ("\"SequoiaDark\"", ThemeMode::SequoiaDark),
+            ("\"ObsidianAurora\"", ThemeMode::SequoiaDark),
+            ("\"obsidian\"", ThemeMode::SequoiaDark),
+            ("\"sequoia_dark\"", ThemeMode::SequoiaDark),
+            ("\"WarmPorcelain\"", ThemeMode::WarmPorcelain),
+            ("\"LuminousPearl\"", ThemeMode::WarmPorcelain),
+            ("\"frost\"", ThemeMode::WarmPorcelain),
+            ("\"pearl\"", ThemeMode::WarmPorcelain),
+            ("\"warm_porcelain\"", ThemeMode::WarmPorcelain),
+            ("\"SolidLite\"", ThemeMode::SolidLite),
+            ("\"OpticalLite\"", ThemeMode::SolidLite),
+            ("\"optical_lite\"", ThemeMode::SolidLite),
+            ("\"lite\"", ThemeMode::SolidLite),
+            ("\"solid_lite\"", ThemeMode::SolidLite),
+        ] {
+            let parsed: ThemeMode = serde_json::from_str(raw).expect(raw);
+            assert_eq!(parsed, expected, "serde failed for {raw}");
+        }
+
+        for mode in [
+            ThemeMode::SequoiaDark,
+            ThemeMode::WarmPorcelain,
+            ThemeMode::SolidLite,
+        ] {
+            assert_eq!(ThemeMode::from_config_str(mode.as_config_str()), mode);
+        }
+        assert_eq!(ThemeMode::from_config_str("obsidian"), ThemeMode::SequoiaDark);
+        assert_eq!(ThemeMode::from_config_str("frost"), ThemeMode::WarmPorcelain);
+        assert_eq!(ThemeMode::from_config_str("optical_lite"), ThemeMode::SolidLite);
+    }
 }

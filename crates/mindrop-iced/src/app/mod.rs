@@ -11,13 +11,13 @@ use std::time::Duration;
 
 use chrono::Utc;
 use iced::futures::SinkExt;
-use iced::widget::image;
 use iced::{window, Element, Size, Subscription, Task, Theme};
 use mindrop_core::core::types::{AppSettings, TunnelProgressInfo, UpdateDownloadProgress};
+use mindrop_kit::chrome::logo_handle;
 use mindrop_kit::{AppId, StudioTheme, ThemeMode};
 
 use crate::engine::{take_event_receiver, MinDropHandle};
-use crate::platform::{self, load_window_icon, take_platform_receiver, APP_ICON_PNG_BYTES};
+use crate::platform::{self, load_window_icon, take_platform_receiver};
 
 pub use state::{Message, MinDropApp, NavTab, WindowKind};
 
@@ -63,17 +63,11 @@ impl MinDropApp {
             shelf_scale: None,
             drag_hover_window: None,
 
-            logo_handle: ::image::load_from_memory(APP_ICON_PNG_BYTES)
-                .map(|img| {
-                    let rgba = img.to_rgba8();
-                    let (w, h) = rgba.dimensions();
-                    image::Handle::from_rgba(w, h, rgba.into_raw())
-                })
-                .unwrap_or_else(|_| image::Handle::from_bytes(APP_ICON_PNG_BYTES.to_vec())),
+            logo_handle: logo_handle(),
             theme_mode: if qa_light {
-                ThemeMode::LuminousPearl
+                ThemeMode::WarmPorcelain
             } else {
-                ThemeMode::ObsidianAurora
+                ThemeMode::SequoiaDark
             },
             qa_capture_path: qa_capture_path.clone(),
             qa_light,

@@ -1163,9 +1163,9 @@ impl MinDropApp {
                 self.boot_error = None;
                 if self.qa_capture_path.is_some() {
                     self.theme_mode = if self.qa_light {
-                        ThemeMode::LuminousPearl
+                        ThemeMode::WarmPorcelain
                     } else {
-                        ThemeMode::ObsidianAurora
+                        ThemeMode::SequoiaDark
                     };
                 } else {
                     self.theme_mode = theme_mode_from_str(&p.settings.theme);

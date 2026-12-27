@@ -4,7 +4,7 @@
     Split-Hero `MinSetup` Single-File LZMA2/BLAKE3/SHA-256 SFX Installer.
 
     Always builds `web-portal` FIRST so `rust-embed` in `mindrop-core` embeds the
-    latest MinDesign v2 Warp Sky-Teal mobile portal bundle!
+    latest Sequoia Aegean Teal mobile portal bundle!
 #>
 param(
     [switch]$SkipPortalBuild,
@@ -28,9 +28,9 @@ if (-not $VerMatch.Success) {
 $Version = $VerMatch.Groups[1].Value
 Write-Host "==> Building MinDrop v$Version (Pure Rust Iced 0.14 + MinSetup Split-Hero)" -ForegroundColor Cyan
 
-# 2. Build web-portal FIRST so rust-embed embeds the latest CSS v2 portal assets
+# 2. Build web-portal FIRST so rust-embed embeds the latest Sequoia Aegean Teal portal assets
 if (-not $SkipPortalBuild) {
-    Write-Host "==> [1/6] Typechecking & building web-portal (React 19 + Tailwind v4 MinDesign v2)..." -ForegroundColor Cyan
+    Write-Host "==> [1/6] Typechecking & building web-portal (React 19 + Tailwind v4 Sequoia Aegean Teal)..." -ForegroundColor Cyan
     $PortalDir = Join-Path $Root "web-portal"
     if (-not (Test-Path (Join-Path $PortalDir "node_modules"))) {
         pnpm --dir $PortalDir install --frozen-lockfile
@@ -130,8 +130,8 @@ if (-not $SkipInstaller) {
         version             = $Version
         publishedAt         = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
         minSupportedVersion = "2.0.0"
-        notesVi             = "- MinDrop v$Version Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal): truyền P2P QUIC 50GB+ có Pause/Resume 2 chiều & kiểm tra dung lượng đĩa, Khay Kính nổi bám mép, Cổng QR Web 2 chiều đồng bộ tệp trực tiếp (hỗ trợ tên tiếng Việt RFC 5987, upload nối tiếp 4 MiB, kéo thả thư mục & Dark/Light), Quick Tunnel 4G/5G ghim SHA-256, Tự động Cập nhật trong ứng dụng & bộ cài Split-Hero MinSetup."
-        notesEn             = "- MinDrop v$Version Pure Rust Native Iced 0.14 (MinDesign v2 Warp Sky-Teal): 50GB+ P2P QUIC transfers with 2-way Pause/Resume & disk pre-check, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987 Unicode filenames, 4 MiB resumable upload, folder drag-and-drop & Light/Dark theme), SHA-256 pinned 4G/5G Quick Tunnel, in-app SHA-256 Auto-Updater & Split-Hero MinSetup."
+        notesVi             = "- MinDrop v$Version Pure Rust Native Iced 0.14 (Sequoia Aegean Teal · mindrop-kit độc lập): truyền P2P QUIC 50GB+ có Pause/Resume 2 chiều & kiểm tra dung lượng đĩa, Khay Kính nổi bám mép, Cổng QR Web 2 chiều đồng bộ tệp trực tiếp (hỗ trợ tên tiếng Việt RFC 5987, upload nối tiếp 4 MiB, kéo thả thư mục & Dark/Light theo hệ thống), Quick Tunnel 4G/5G ghim SHA-256, Tự động Cập nhật trong ứng dụng & bộ cài Split-Hero MinSetup."
+        notesEn             = "- MinDrop v$Version Pure Rust Native Iced 0.14 (Sequoia Aegean Teal · standalone mindrop-kit): 50GB+ P2P QUIC transfers with 2-way Pause/Resume & disk pre-check, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987 Unicode filenames, 4 MiB resumable upload, folder drag-and-drop & system-aware Light/Dark theme), SHA-256 pinned 4G/5G Quick Tunnel, in-app SHA-256 Auto-Updater & Split-Hero MinSetup."
         releasePageUrl      = "https://github.com/$Repo/releases/tag/v$Version"
         windowsX64          = [ordered]@{
             url       = "https://github.com/$Repo/releases/download/v$Version/$SetupFileName"

@@ -36,6 +36,7 @@ impl MinDropApp {
                         if self.is_vi { "Tên hiển thị trên LAN..." } else { "LAN display name..." },
                         &self.device_name_draft,
                     )
+                    .size(12.5)
                     .on_input(Message::DeviceNameChanged)
                     .padding(Padding::from([8, 12]))
                     .style(glass_input_style(t)),
@@ -82,34 +83,34 @@ impl MinDropApp {
                         .padding(Padding::from([7, 12]))
                         .style(ghost_btn_style(
                             t,
-                            self.theme_mode == ThemeMode::ObsidianAurora,
+                            self.theme_mode == ThemeMode::SequoiaDark,
                             9.0,
                         ))
-                        .on_press(Message::SetThemeMode(ThemeMode::ObsidianAurora)),
+                        .on_press(Message::SetThemeMode(ThemeMode::SequoiaDark)),
                     button(
-                        text(if self.is_vi { "Sáng Porcelain" } else { "Porcelain Light" })
+                        text(if self.is_vi { "Sáng Porcelain" } else { "Warm Porcelain" })
                             .font(UI_MEDIUM)
                             .size(11.5),
                     )
                         .padding(Padding::from([7, 12]))
                         .style(ghost_btn_style(
                             t,
-                            self.theme_mode == ThemeMode::LuminousPearl,
+                            self.theme_mode == ThemeMode::WarmPorcelain,
                             9.0,
                         ))
-                        .on_press(Message::SetThemeMode(ThemeMode::LuminousPearl)),
+                        .on_press(Message::SetThemeMode(ThemeMode::WarmPorcelain)),
                     button(
-                        text(if self.is_vi { "Tối Giản" } else { "Optical Lite" })
+                        text(if self.is_vi { "Tối Giản" } else { "Solid Lite" })
                             .font(UI_MEDIUM)
                             .size(11.5),
                     )
                         .padding(Padding::from([7, 12]))
                         .style(ghost_btn_style(
                             t,
-                            self.theme_mode == ThemeMode::OpticalLite,
+                            self.theme_mode == ThemeMode::SolidLite,
                             9.0,
                         ))
-                        .on_press(Message::SetThemeMode(ThemeMode::OpticalLite)),
+                        .on_press(Message::SetThemeMode(ThemeMode::SolidLite)),
                 ]
                 .spacing(8)
                 .align_y(Alignment::Center),
@@ -320,14 +321,15 @@ impl MinDropApp {
                 streams_row,
                 row![
                     text(if self.is_vi {
-                        "Giới hạn băng thông (MB/s, 0 = tối đa):"
+                        "Giới hạn băng thông (Mbps, 0 = tối đa):"
                     } else {
-                        "Bandwidth Cap (MB/s, 0 = unlimited):"
+                        "Bandwidth Cap (Mbps, 0 = unlimited):"
                     })
                     .font(UI_MEDIUM)
                     .size(12.0)
                     .color(t.text_secondary),
                     text_input("0", &self.bandwidth_draft)
+                        .size(12.5)
                         .on_input(Message::BandwidthDraftChanged)
                         .width(Length::Fixed(110.0))
                         .padding(Padding::from([7, 10]))

@@ -255,6 +255,7 @@ impl MinDropApp {
                         },
                         &self.web_push_draft,
                     )
+                    .size(12.5)
                     .on_input(Message::WebPushDraftChanged)
                     .on_submit(Message::PushWebText)
                     .padding(Padding::from([9, 12]))

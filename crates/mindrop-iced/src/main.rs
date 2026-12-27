@@ -16,9 +16,9 @@ fn main() -> iced::Result {
 
     if args.iter().any(|a| a == "--smoke-test") {
         for mode in [
-            ThemeMode::ObsidianAurora,
-            ThemeMode::LuminousPearl,
-            ThemeMode::OpticalLite,
+            ThemeMode::SequoiaDark,
+            ThemeMode::WarmPorcelain,
+            ThemeMode::SolidLite,
         ] {
             let t = StudioTheme::new(AppId::MinDrop, mode, None);
             assert_eq!(t.palette.app, AppId::MinDrop);

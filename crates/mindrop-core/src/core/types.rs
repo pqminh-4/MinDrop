@@ -5,7 +5,7 @@ fn default_true() -> bool {
 }
 
 fn default_theme() -> String {
-    "obsidian".to_string()
+    "sequoia_dark".to_string()
 }
 
 fn default_language() -> String {
@@ -26,7 +26,7 @@ pub struct AppSettings {
     pub device_name: String,
     pub download_dir: String,
     pub lan_only: bool,
-    pub theme: String,        // "obsidian" | "frost" | "lite"
+    pub theme: String,        // "sequoia_dark" | "warm_porcelain" | "solid_lite" (legacy: "obsidian" | "frost" | "lite")
     pub language: String,     // "vi" | "en"
     pub shelf_side: String,   // "right" | "left"
     pub shelf_enabled: bool,
@@ -64,7 +64,7 @@ impl AppSettings {
             device_name,
             download_dir,
             lan_only: false,
-            theme: "obsidian".to_string(),
+            theme: "sequoia_dark".to_string(),
             language: "vi".to_string(),
             shelf_side: "right".to_string(),
             shelf_enabled: true,

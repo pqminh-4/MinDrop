@@ -462,6 +462,7 @@ impl MinDropApp {
                 },
                 &self.history_query,
             )
+            .size(12.5)
             .on_input(Message::HistorySearchChanged)
             .padding(Padding::from([8, 12]))
             .style(glass_input_style(t)),
