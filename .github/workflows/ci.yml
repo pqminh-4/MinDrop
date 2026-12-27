@@ -43,6 +43,7 @@ jobs:
             exit 1
           }
           Write-Host "Decoupling audit OK: 0 legacy external crate references."
+          exit 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
