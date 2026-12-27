@@ -7,7 +7,7 @@ use iced::{window, Task};
 use mindrop_core::core::types::{
     TransferProgress, TunnelProgressInfo, UpdateDownloadProgress, WebShareSessionInfo,
 };
-use minstudio_ui::{apply_window_backdrop_with_blur, BackdropBlurMode, GlassSettings, ThemeMode};
+use mindrop_kit::ThemeMode;
 
 use crate::app::format::{
     next_theme_mode, theme_mode_from_str, theme_mode_to_str, ttl_minutes_from_index,
@@ -22,14 +22,17 @@ impl MinDropApp {
         match msg {
             Message::WindowOpened(kind, id) => {
                 self.windows.insert(id, kind);
+                let guard = platform::install_win11_frameless_guard(id, self.theme_mode.is_light())
+                    .discard();
                 match kind {
                     WindowKind::Main => {
                         self.main_id = Some(id);
-                        self.sync_main_backdrop()
+                        guard
                     }
                     WindowKind::EdgeShelf => {
                         self.shelf_id = Some(id);
                         Task::batch([
+                            guard,
                             window::scale_factor(id).map(Message::ShelfScaleKnown),
                             self.snap_shelf_task(),
                         ])
@@ -214,85 +217,16 @@ impl MinDropApp {
                 self.send_text_drop_or_webshare()
             }
 
-            // MinDesign v3.1 VisionOS theme, Floating Dock & Live Glass Settings
-            Message::BackdropApplied(status) => {
-                self.backdrop_status = status;
-                Task::none()
-            }
+            // Theme & Language Controls
             Message::CycleThemeMode => {
                 let next = next_theme_mode(self.theme_mode);
                 self.apply_and_persist_theme(next)
             }
             Message::SetThemeMode(mode) => self.apply_and_persist_theme(mode),
-            Message::ToggleGlassPanel => {
-                // Theme & Glass settings live exclusively inside Settings tab
-                self.glass_panel_open = false;
-                self.active_tab = NavTab::Settings;
-                Task::none()
-            }
-            Message::ApplyGlassSettings(glass) => {
-                self.glass = glass;
-                self.settings.backdrop_frost = glass.backdrop_frost;
-                self.settings.menu_expanded_frost = glass.menu_expanded_frost;
-                self.settings.clear_glass = matches!(glass.blur_mode, BackdropBlurMode::ClearGlass);
-                Task::batch([self.sync_main_backdrop(), self.persist_current_settings()])
-            }
-            Message::SetBackdropFrost(v) => {
-                self.glass.backdrop_frost = v.clamp(0.0, 1.0);
-                self.settings.backdrop_frost = self.glass.backdrop_frost;
-                self.persist_current_settings()
-            }
-            Message::SetMenuExpandedFrost(v) => {
-                self.glass.menu_expanded_frost = v.clamp(0.65, 0.98);
-                self.settings.menu_expanded_frost = self.glass.menu_expanded_frost;
-                self.persist_current_settings()
-            }
-            Message::SetBackdropBlurMode(blur) => {
-                self.glass.blur_mode = blur;
-                self.settings.clear_glass = matches!(blur, BackdropBlurMode::ClearGlass);
-                Task::batch([self.sync_main_backdrop(), self.persist_current_settings()])
-            }
-            Message::DockHover(hovered) => {
-                self.dock.set_hovered(hovered);
-                self.last_dock_tick = None;
-                Task::none()
-            }
-            Message::ToggleDockPin => {
-                self.dock.toggle_pin();
-                self.last_dock_tick = None;
-                Task::none()
-            }
-            Message::DockAnimTick(now) => {
-                let dt = self
-                    .last_dock_tick
-                    .map(|prev| now.saturating_duration_since(prev).as_secs_f32())
-                    .unwrap_or(0.016);
-                self.last_dock_tick = Some(now);
-                self.dock.tick(dt);
-                if !self.dock.is_animating() {
-                    self.last_dock_tick = None;
-                }
-                Task::none()
-            }
-            Message::CursorMoved(win_id, pos) => {
-                if self.main_id == Some(win_id) {
-                    let w = self.main_size.width.max(1.0);
-                    let h = self.main_size.height.max(1.0);
-                    self.cursor_norm = [(pos[0] / w).clamp(0.0, 1.0), (pos[1] / h).clamp(0.0, 1.0)];
-                }
-                Task::none()
-            }
-            Message::WindowResized(win_id, w, h) => {
-                if self.main_id == Some(win_id) {
-                    self.main_size = iced::Size::new(w.max(1.0), h.max(1.0));
-                }
-                Task::none()
-            }
             Message::ToggleLanguage => self.apply_and_persist_language(!self.is_vi),
             Message::SetLanguage(vi) => self.apply_and_persist_language(vi),
             Message::SelectTab(tab) => {
                 self.active_tab = tab;
-                self.glass_panel_open = false;
                 Task::none()
             }
 
@@ -1115,10 +1049,14 @@ impl MinDropApp {
                 ) {
                     return Task::none();
                 }
-                let Some(asset) = self
+                let Some((version, min_supported, asset)) = self
                     .update_check
                     .as_ref()
-                    .and_then(|c| c.asset.clone())
+                    .and_then(|c| {
+                        c.asset.clone().map(|a| {
+                            (c.latest_version.clone(), c.min_supported_version.clone(), a)
+                        })
+                    })
                 else {
                     return self.show_toast(
                         if self.is_vi {
@@ -1141,7 +1079,7 @@ impl MinDropApp {
                     error: None,
                 };
                 Task::perform(
-                    async move { handle.download_update(asset).await },
+                    async move { handle.download_update(version, min_supported, asset).await },
                     Message::UpdateDownloadFinished,
                 )
             }
@@ -1164,9 +1102,9 @@ impl MinDropApp {
                 self.update_progress.installer_path = Some(path.to_string_lossy().to_string());
                 self.show_toast(
                     if self.is_vi {
-                        "Đã tải & xác minh SHA-256 thành công! Nhấn 'Cài đặt bản mới' để cập nhật."
+                        "Đã xác minh Ed25519 + SHA-256 thành công! Nhấn 'Cài đặt bản mới' để cập nhật."
                     } else {
-                        "Installer downloaded & SHA-256 verified! Click 'Install Update' to apply."
+                        "Installer Ed25519 + SHA-256 verified! Click 'Install Update' to apply."
                     },
                     false,
                 )
@@ -1203,6 +1141,25 @@ impl MinDropApp {
                 }
                 Task::none()
             }
+            Message::QaTriggerCapture => {
+                if let Some(id) = self.main_id {
+                    window::screenshot(id).map(Message::QaScreenshotCaptured)
+                } else {
+                    iced::exit()
+                }
+            }
+            Message::QaScreenshotCaptured(shot) => {
+                if let Some(path) = self.qa_capture_path.take() {
+                    let w = shot.size.width;
+                    let h = shot.size.height;
+                    if let Some(img) =
+                        ::image::RgbaImage::from_raw(w, h, shot.rgba.to_vec())
+                    {
+                        let _ = img.save(&path);
+                    }
+                }
+                iced::exit()
+            }
         }
     }
 
@@ -1211,16 +1168,15 @@ impl MinDropApp {
             EngineEvent::Ready(payload) => {
                 let p = *payload;
                 self.boot_error = None;
-                self.theme_mode = theme_mode_from_str(&p.settings.theme);
-                self.glass = GlassSettings {
-                    backdrop_frost: p.settings.backdrop_frost.clamp(0.0, 1.0),
-                    menu_expanded_frost: p.settings.menu_expanded_frost.clamp(0.65, 0.98),
-                    blur_mode: if p.settings.clear_glass {
-                        BackdropBlurMode::ClearGlass
+                if self.qa_capture_path.is_some() {
+                    self.theme_mode = if self.qa_light {
+                        ThemeMode::WarmPorcelain
                     } else {
-                        BackdropBlurMode::Win11Acrylic
-                    },
-                };
+                        ThemeMode::SequoiaDark
+                    };
+                } else {
+                    self.theme_mode = theme_mode_from_str(&p.settings.theme);
+                }
                 self.is_vi = p.settings.language != "en";
                 self.device_name_draft = p.settings.device_name.clone();
                 self.bandwidth_draft = p.settings.bandwidth_limit_mbps.to_string();
@@ -1234,8 +1190,12 @@ impl MinDropApp {
                 self.apply_webshare_info(p.webshare);
                 self.sync_platform_settings();
 
-                let mut tasks = vec![self.sync_main_backdrop()];
-                if self.settings.shelf_enabled && self.shelf_id.is_none() {
+                let mut tasks = Vec::new();
+                tasks.push(self.sync_frameless_window_guards());
+                if self.settings.shelf_enabled
+                    && self.shelf_id.is_none()
+                    && self.qa_capture_path.is_none()
+                {
                     tasks.push(self.open_edge_shelf(false));
                 }
                 if !self.webshare.as_ref().is_some_and(|w| w.active) {
@@ -1488,22 +1448,24 @@ impl MinDropApp {
         }
     }
 
-    fn sync_main_backdrop(&self) -> Task<Message> {
-        if self.main_id.is_some() {
-            apply_window_backdrop_with_blur(
-                self.theme_mode,
-                self.glass.blur_mode,
-                Message::BackdropApplied,
-            )
-        } else {
-            Task::none()
-        }
+    fn sync_frameless_window_guards(&self) -> Task<Message> {
+        let is_light = self.theme_mode.is_light();
+        let tasks: Vec<Task<Message>> = self
+            .windows
+            .keys()
+            .copied()
+            .map(|id| platform::install_win11_frameless_guard(id, is_light).discard())
+            .collect();
+        Task::batch(tasks)
     }
 
     fn apply_and_persist_theme(&mut self, mode: ThemeMode) -> Task<Message> {
         self.theme_mode = mode;
         self.settings.theme = theme_mode_to_str(mode).into();
-        Task::batch([self.sync_main_backdrop(), self.persist_current_settings()])
+        Task::batch([
+            self.sync_frameless_window_guards(),
+            self.persist_current_settings(),
+        ])
     }
 
     fn apply_and_persist_language(&mut self, is_vi: bool) -> Task<Message> {

@@ -1,4 +1,4 @@
-//! Modular multi-window Pure Rust Iced 0.14 UI for MinDrop (MinDesign v3.2 Option 4 — Tactile Aurora Glass · Warp Sky-Teal).
+//! Modular multi-window Pure Rust Iced 0.14 UI for MinDrop (Sequoia Aegean + Sky Slate).
 
 pub mod edge_shelf;
 pub mod format;
@@ -7,24 +7,26 @@ pub mod update;
 pub mod views;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use chrono::Utc;
 use iced::futures::SinkExt;
-use iced::widget::image;
 use iced::{window, Element, Size, Subscription, Task, Theme};
 use mindrop_core::core::types::{AppSettings, TunnelProgressInfo, UpdateDownloadProgress};
-use minstudio_ui::{
-    AppId, BackdropStatus, GlassSettings, LayoutPreset, StudioTheme, ThemeMode,
-};
+use mindrop_kit::chrome::logo_handle;
+use mindrop_kit::{AppId, StudioTheme, ThemeMode};
 
 use crate::engine::{take_event_receiver, MinDropHandle};
-use crate::platform::{self, load_window_icon, take_platform_receiver, APP_ICON_PNG_BYTES};
+use crate::platform::{self, load_window_icon, take_platform_receiver};
 
 pub use state::{Message, MinDropApp, NavTab, WindowKind};
 
 impl MinDropApp {
-    pub fn boot(start_minimized: bool) -> (Self, Task<Message>) {
+    pub fn boot(
+        start_minimized: bool,
+        qa_capture_path: Option<std::path::PathBuf>,
+        qa_light: bool,
+    ) -> (Self, Task<Message>) {
         let (engine, boot_error) = match MinDropHandle::start_default() {
             Ok(h) => (Some(h), None),
             Err(err) => (None, Some(err)),
@@ -61,16 +63,14 @@ impl MinDropApp {
             shelf_scale: None,
             drag_hover_window: None,
 
-            logo_handle: image::Handle::from_bytes(APP_ICON_PNG_BYTES.to_vec()),
-            theme_mode: ThemeMode::VisionGlass,
-            backdrop_status: BackdropStatus::AcrylicActive,
-            glass: GlassSettings::balanced(),
-            dock: LayoutPreset::default_for_app(AppId::MinDrop).initial_dock_state(),
-            glass_panel_open: false,
-            cursor_norm: [-1.0, -1.0],
-            main_size: Size::new(1220.0, 780.0),
-            started_at: Instant::now(),
-            last_dock_tick: None,
+            logo_handle: logo_handle(),
+            theme_mode: if qa_light {
+                ThemeMode::WarmPorcelain
+            } else {
+                ThemeMode::SequoiaDark
+            },
+            qa_capture_path: qa_capture_path.clone(),
+            qa_light,
             is_vi: true,
             active_tab: NavTab::DropRadar,
 
@@ -131,17 +131,22 @@ impl MinDropApp {
             Task::none()
         };
 
-        (app, Task::batch([open_task, boot_task]))
+        let qa_task = if qa_capture_path.is_some() {
+            Task::perform(
+                async {
+                    tokio::time::sleep(Duration::from_millis(2600)).await;
+                },
+                |_| Message::QaTriggerCapture,
+            )
+        } else {
+            Task::none()
+        };
+
+        (app, Task::batch([open_task, boot_task, qa_task]))
     }
 
     pub fn studio_theme(&self) -> StudioTheme {
-        StudioTheme::with_glass(
-            AppId::MinDrop,
-            self.theme_mode,
-            None,
-            self.backdrop_status,
-            self.glass,
-        )
+        StudioTheme::new(AppId::MinDrop, self.theme_mode, None)
     }
 
     pub fn title(&self, id: window::Id) -> String {
@@ -151,30 +156,8 @@ impl MinDropApp {
         }
     }
 
-    pub fn theme(&self, id: window::Id) -> Theme {
-        let t = self.studio_theme();
-        match self.windows.get(&id).copied() {
-            Some(WindowKind::EdgeShelf) => Theme::custom(
-                "MinDrop EdgeShelf",
-                iced::theme::Palette {
-                    background: t.canvas,
-                    text: t.text_primary,
-                    primary: t.accent_from,
-                    success: t.ok,
-                    warning: t.warn,
-                    danger: t.danger,
-                },
-            ),
-            _ => t.iced_theme(),
-        }
-    }
-
-    pub fn style(&self, theme: &Theme) -> iced::theme::Style {
-        let p = theme.palette();
-        iced::theme::Style {
-            background_color: p.background,
-            text_color: p.text,
-        }
+    pub fn theme(&self, _id: window::Id) -> Theme {
+        self.studio_theme().iced_theme()
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
@@ -182,17 +165,18 @@ impl MinDropApp {
         let platform_sub = Subscription::run(platform_command_stream);
         let close_req = window::close_requests().map(Message::WindowCloseRequested);
         let close_done = window::close_events().map(Message::WindowClosed);
-        let win_events = if self.theme_mode == ThemeMode::OpticalLite {
-            iced::event::listen_with(listen_window_events_lite)
-        } else {
-            iced::event::listen_with(listen_window_events_full)
-        };
+        let dnd_events = iced::event::listen_with(|ev, _status, win_id| match ev {
+            iced::Event::Window(window::Event::FileHovered(_)) => Some(Message::FileHovered(win_id)),
+            iced::Event::Window(window::Event::FilesHoveredLeft) => {
+                Some(Message::FilesHoveredLeft(win_id))
+            }
+            iced::Event::Window(window::Event::FileDropped(path)) => {
+                Some(Message::FileDropped(win_id, path))
+            }
+            _ => None,
+        });
 
-        let mut subs = vec![engine_sub, platform_sub, close_req, close_done, win_events];
-
-        if self.dock.is_animating() {
-            subs.push(window::frames().map(Message::DockAnimTick));
-        }
+        let mut subs = vec![engine_sub, platform_sub, close_req, close_done, dnd_events];
 
         // Only run 1s countdown tick when an active WebShare session actually has a finite TTL
         let has_finite_ttl = self
@@ -233,7 +217,7 @@ pub fn build_main_window_settings(visible: bool) -> window::Settings {
         visible,
         decorations: false,
         resizable: true,
-        transparent: true,
+        transparent: false,
         exit_on_close_request: false,
         icon: load_window_icon(),
         platform_specific,
@@ -265,49 +249,6 @@ pub fn build_shelf_window_settings(pos: iced::Point, size: Size) -> window::Sett
         icon: load_window_icon(),
         platform_specific,
         ..Default::default()
-    }
-}
-
-fn listen_window_events_full(
-    ev: iced::Event,
-    _status: iced::event::Status,
-    win_id: window::Id,
-) -> Option<Message> {
-    match ev {
-        iced::Event::Window(window::Event::FileHovered(_)) => Some(Message::FileHovered(win_id)),
-        iced::Event::Window(window::Event::FilesHoveredLeft) => {
-            Some(Message::FilesHoveredLeft(win_id))
-        }
-        iced::Event::Window(window::Event::FileDropped(path)) => {
-            Some(Message::FileDropped(win_id, path))
-        }
-        iced::Event::Window(window::Event::Resized(sz)) => {
-            Some(Message::WindowResized(win_id, sz.width, sz.height))
-        }
-        iced::Event::Mouse(iced::mouse::Event::CursorMoved { position }) => {
-            Some(Message::CursorMoved(win_id, [position.x, position.y]))
-        }
-        _ => None,
-    }
-}
-
-fn listen_window_events_lite(
-    ev: iced::Event,
-    _status: iced::event::Status,
-    win_id: window::Id,
-) -> Option<Message> {
-    match ev {
-        iced::Event::Window(window::Event::FileHovered(_)) => Some(Message::FileHovered(win_id)),
-        iced::Event::Window(window::Event::FilesHoveredLeft) => {
-            Some(Message::FilesHoveredLeft(win_id))
-        }
-        iced::Event::Window(window::Event::FileDropped(path)) => {
-            Some(Message::FileDropped(win_id, path))
-        }
-        iced::Event::Window(window::Event::Resized(sz)) => {
-            Some(Message::WindowResized(win_id, sz.width, sz.height))
-        }
-        _ => None,
     }
 }
 

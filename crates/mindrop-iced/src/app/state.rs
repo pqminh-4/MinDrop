@@ -1,15 +1,14 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::PathBuf;
-use std::time::Instant;
 
 use iced::widget::{image, svg};
-use iced::{window, Size};
+use iced::window;
 use mindrop_core::core::types::{
     AppSettings, IncomingOfferEvent, LocalIdentityInfo, PeerInfo, StagedItem, TextDropItem,
     TransferHistoryRow, TransferProgress, TrustedDevice, TunnelProgressInfo, UpdateCheckResult,
     UpdateDownloadProgress, WebShareSessionInfo,
 };
-use minstudio_ui::{BackdropBlurMode, BackdropStatus, FloatingDockState, GlassSettings, ThemeMode};
+use mindrop_kit::ThemeMode;
 
 use crate::engine::{EngineEvent, MinDropHandle};
 use crate::platform::PlatformCommand;
@@ -57,21 +56,9 @@ pub enum Message {
     ShelfOpenDashboard,
     BlastClipboardQuick,
 
-    // MinDesign v3.1 VisionOS Controls, Floating Dock & Live Glass Settings
-    BackdropApplied(BackdropStatus),
-    #[allow(dead_code)]
+    // Theme & Navigation Controls
     CycleThemeMode,
     SetThemeMode(ThemeMode),
-    ToggleGlassPanel,
-    ApplyGlassSettings(GlassSettings),
-    SetBackdropFrost(f32),
-    SetMenuExpandedFrost(f32),
-    SetBackdropBlurMode(BackdropBlurMode),
-    DockHover(bool),
-    ToggleDockPin,
-    DockAnimTick(Instant),
-    CursorMoved(window::Id, [f32; 2]),
-    WindowResized(window::Id, f32, f32),
     ToggleLanguage,
     SetLanguage(bool),
     SelectTab(NavTab),
@@ -187,6 +174,10 @@ pub enum Message {
     // Toasts
     DismissToast,
     AutoDismissToast(u64),
+
+    // Automated Visual QA
+    QaTriggerCapture,
+    QaScreenshotCaptured(window::Screenshot),
 }
 
 pub struct MinDropApp {
@@ -206,17 +197,11 @@ pub struct MinDropApp {
     pub shelf_scale: Option<f32>,
     pub drag_hover_window: Option<window::Id>,
 
-    // Brand & Theme (MinDesign v3.1 VisionOS)
+    // Brand & Theme
     pub logo_handle: image::Handle,
     pub theme_mode: ThemeMode,
-    pub backdrop_status: BackdropStatus,
-    pub glass: GlassSettings,
-    pub dock: FloatingDockState,
-    pub glass_panel_open: bool,
-    pub cursor_norm: [f32; 2],
-    pub main_size: Size,
-    pub started_at: Instant,
-    pub last_dock_tick: Option<Instant>,
+    pub qa_capture_path: Option<PathBuf>,
+    pub qa_light: bool,
     pub is_vi: bool,
     pub active_tab: NavTab,
 

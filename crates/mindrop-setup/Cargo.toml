@@ -19,7 +19,7 @@ name = "mindrop-packager"
 path = "src/packager_main.rs"
 
 [dependencies]
-minstudio-ui = { path = "../../vendor/mindesign/crates/minstudio-ui" }
+mindrop-kit = { path = "../mindrop-kit" }
 iced = { version = "0.14", default-features = false, features = [
     "tiny-skia",
     "wgpu",
@@ -34,6 +34,9 @@ tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 lzma-rust2 = "0.15"
 blake3 = "1"
 sha2 = "0.10"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+hex = "0.4"
+rand = "0.8"
 rfd = "0.15"
 dirs = "6"
 image = { version = "0.25", default-features = false, features = ["png"] }

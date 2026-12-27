@@ -14,7 +14,6 @@ import {
   RotateCcw,
   Search,
   Send,
-  ShieldCheck,
   Sun,
   Trash2,
   UploadCloud,
@@ -64,14 +63,34 @@ function extractToken(): string {
   return params.get("token") || "";
 }
 
-function initialTheme(): PortalTheme {
+const THEME_STORAGE_KEY = "mindrop-portal-theme";
+
+function readSavedTheme(): PortalTheme | null {
   try {
-    const saved = window.localStorage.getItem("mindrop-portal-theme");
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === "light" || saved === "dark") return saved;
   } catch {
     // ignore storage errors
   }
-  return "dark";
+  return null;
+}
+
+function systemPrefersLight(): boolean {
+  try {
+    return (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: light)").matches
+    );
+  } catch {
+    return false;
+  }
+}
+
+function initialTheme(): PortalTheme {
+  const saved = readSavedTheme();
+  if (saved) return saved;
+  return systemPrefersLight() ? "light" : "dark";
 }
 
 function getRelativePath(file: File): string {
@@ -85,7 +104,23 @@ export default function App() {
   const token = useMemo(() => extractToken(), []);
   const [lang, setLang] = useState<PortalLang>(() => detectLang());
   const [theme, setTheme] = useState<PortalTheme>(() => initialTheme());
+  const [hasExplicitTheme, setHasExplicitTheme] = useState<boolean>(
+    () => readSavedTheme() !== null,
+  );
   const copy = t(lang);
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next: PortalTheme = prev === "light" ? "dark" : "light";
+      setHasExplicitTheme(true);
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const [loading, setLoading] = useState(true);
   const [expired, setExpired] = useState(false);
@@ -118,12 +153,21 @@ export default function App() {
       root.classList.remove("light");
       root.classList.add("dark");
     }
-    try {
-      window.localStorage.setItem("mindrop-portal-theme", theme);
-    } catch {
-      // ignore storage errors
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", theme === "light" ? "#F5F7F8" : "#101518");
     }
   }, [theme]);
+
+  useEffect(() => {
+    if (hasExplicitTheme || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const onChange = (e: MediaQueryListEvent) => {
+      setTheme(e.matches ? "light" : "dark");
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [hasExplicitTheme]);
 
   const fetchInfo = async () => {
     if (!token) {
@@ -424,8 +468,8 @@ export default function App() {
   };
 
   const isLight = theme === "light";
-  const fgPrimary = isLight ? "text-slate-900" : "text-white";
-  const fgSecondary = isLight ? "text-slate-600" : "text-slate-400";
+  const fgPrimary = "md-fg";
+  const fgSecondary = "md-fg-muted";
 
   const filteredFiles = useMemo(() => {
     if (!info) return [];
@@ -443,7 +487,7 @@ export default function App() {
   if (loading) {
     return (
       <div className="min-h-dvh flex items-center justify-center p-6">
-        <div className="w-9 h-9 rounded-full border-2 border-sky-400/30 border-t-sky-400 animate-spin" />
+        <div className="w-9 h-9 rounded-full border-2 border-[#1E9E99]/30 border-t-[#1E9E99] animate-spin" />
       </div>
     );
   }
@@ -451,8 +495,8 @@ export default function App() {
   if (expired || !info) {
     return (
       <div className="min-h-dvh flex items-center justify-center p-6">
-        <div className="ms-tactile-slab max-w-sm w-full p-7 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/25 mx-auto flex items-center justify-center text-rose-400">
+        <div className="glass-panel max-w-sm w-full rounded-3xl p-7 text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl md-danger-pill mx-auto flex items-center justify-center">
             <X className="w-6 h-6" />
           </div>
           <h1 className={`text-lg font-semibold ${fgPrimary}`}>MinDrop</h1>
@@ -465,24 +509,24 @@ export default function App() {
   if (info.pinRequired && !info.authenticated) {
     return (
       <div className="min-h-dvh flex items-center justify-center p-5">
-        <form onSubmit={handleUnlock} className="ms-tactile-slab max-w-sm w-full p-7 space-y-5">
+        <form onSubmit={handleUnlock} className="glass-panel max-w-sm w-full rounded-3xl p-7 space-y-5">
           <div className="flex items-center justify-between">
-            <div className="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+            <div className="w-11 h-11 rounded-2xl md-accent-pill flex items-center justify-center">
               <Lock className="w-5 h-5" />
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setTheme(isLight ? "dark" : "light")}
-                className="p-1.5 rounded-full glass-item"
+                onClick={toggleTheme}
+                className={`p-1.5 rounded-full glass-item ${fgPrimary}`}
                 aria-label="Toggle theme"
               >
-                {isLight ? <Moon className="w-3.5 h-3.5 text-slate-700" /> : <Sun className="w-3.5 h-3.5 text-slate-300" />}
+                {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
               </button>
               <button
                 type="button"
                 onClick={() => setLang(lang === "vi" ? "en" : "vi")}
-                className={`text-xs px-2.5 py-1 rounded-full glass-item ${fgSecondary}`}
+                className={`text-xs font-medium px-2.5 py-1 rounded-full glass-item ${fgSecondary}`}
               >
                 {lang.toUpperCase()}
               </button>
@@ -500,13 +544,13 @@ export default function App() {
             onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
             placeholder={copy.pinPlaceholder}
             autoFocus
-            className="glass-input w-full text-center text-2xl tracking-[0.55em] font-mono py-3.5 px-4 rounded-2xl focus:border-sky-400 focus:outline-none"
+            className="glass-input w-full text-center text-2xl tracking-[0.55em] font-mono py-3.5 px-4 rounded-2xl focus:outline-none"
           />
-          {pinErrorMsg && <p className="text-xs text-rose-400 text-center">{pinErrorMsg}</p>}
+          {pinErrorMsg && <p className="text-xs md-danger-text text-center">{pinErrorMsg}</p>}
           <button
             type="submit"
             disabled={pin.length < 4}
-            className="ms-tactile-white-cta w-full py-3.5 text-sm"
+            className="satin-cta w-full py-3.5 rounded-2xl font-semibold text-sm disabled:opacity-40 transition"
           >
             {copy.unlock}
           </button>
@@ -518,15 +562,15 @@ export default function App() {
   return (
     <div className="min-h-dvh max-w-lg mx-auto px-4 pt-5 pb-10 flex flex-col gap-4">
       {/* Header */}
-      <header className="ms-tactile-slab px-5 py-4 flex items-center justify-between">
+      <header className="glass-panel rounded-3xl px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-400/25 to-emerald-500/25 border border-sky-400/30 flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-5 h-5 text-sky-400" />
+          <div className="w-10 h-10 rounded-2xl overflow-hidden border border-white/10 shrink-0 flex items-center justify-center bg-white/5">
+            <img src="/portal/icon-128.png" alt="MinDrop" className="w-9 h-9 object-contain" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className={`font-semibold tracking-tight ${fgPrimary}`}>MinDrop</span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-400/30">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full md-ok-pill">
                 {info.mode === "wan" ? <Globe className="w-3 h-3" /> : <Wifi className="w-3 h-3" />}
                 {info.mode === "wan" ? "4G/5G HTTPS" : "Wi-Fi LAN"}
               </span>
@@ -540,15 +584,23 @@ export default function App() {
         <div className="flex items-center gap-1.5">
           <span
             title={wsConnected ? copy.wsOnline : copy.wsOffline}
-            className={`w-2 h-2 rounded-full mr-1 ${wsConnected ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-amber-400"}`}
+            className={`w-2 h-2 rounded-full mr-1 ${
+              wsConnected
+                ? isLight
+                  ? "bg-emerald-600"
+                  : "bg-emerald-400"
+                : isLight
+                  ? "bg-amber-600"
+                  : "bg-amber-400"
+            }`}
           />
           <button
             type="button"
-            onClick={() => setTheme(isLight ? "dark" : "light")}
-            className="p-1.5 rounded-full glass-item"
+            onClick={toggleTheme}
+            className={`p-1.5 rounded-full glass-item ${fgPrimary}`}
             aria-label="Toggle theme"
           >
-            {isLight ? <Moon className="w-3.5 h-3.5 text-slate-700" /> : <Sun className="w-3.5 h-3.5 text-slate-300" />}
+            {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
           </button>
           <button
             type="button"
@@ -561,7 +613,7 @@ export default function App() {
       </header>
 
       {/* Segmented Navigation */}
-      <nav className="ms-tactile-slab !rounded-full p-1.5 grid grid-cols-3 gap-1">
+      <nav className="glass-panel rounded-2xl p-1.5 grid grid-cols-3 gap-1">
         {[
           { id: "receive" as const, icon: ArrowDownToLine, label: copy.tabReceive, count: info.files.length },
           { id: "send" as const, icon: ArrowUpFromLine, label: copy.tabSend, count: uploads.length },
@@ -573,18 +625,16 @@ export default function App() {
             <button
               key={item.id}
               onClick={() => setTab(item.id)}
-              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-full text-xs font-semibold transition ${
+              className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold transition ${
                 active
-                  ? isLight
-                    ? "bg-sky-500/15 text-sky-900 shadow-sm border border-sky-400/35"
-                    : "bg-white/12 text-white shadow-sm border border-white/15"
-                  : `${fgSecondary} hover:opacity-90`
+                  ? "md-tab-active shadow-sm"
+                  : `${fgSecondary} hover:opacity-90 border border-transparent`
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{item.label}</span>
               {item.count > 0 && (
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-400 tabular">
+                <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full md-accent-pill tabular">
                   {item.count}
                 </span>
               )}
@@ -595,9 +645,9 @@ export default function App() {
 
       {/* Receive Tab */}
       {tab === "receive" && (
-        <section className="ms-tactile-slab p-4 space-y-3">
+        <section className="glass-panel rounded-3xl p-4 space-y-3">
           {info.burnAfterRead && (
-            <div className="text-xs px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-400/30 text-amber-500">
+            <div className="text-xs font-medium px-3 py-2 rounded-xl md-warn-pill">
               {copy.burnNotice}
             </div>
           )}
@@ -605,7 +655,7 @@ export default function App() {
           {info.files.length > 1 && (
             <a
               href={`/api/s/${token}/download-zip`}
-              className="ms-tactile-white-cta w-full py-3 text-sm"
+              className="satin-cta flex items-center justify-center gap-2 w-full py-3 rounded-2xl font-semibold text-sm transition"
             >
               <Archive className="w-4 h-4" />
               <span>{copy.downloadAllZip}</span>
@@ -620,7 +670,7 @@ export default function App() {
                 value={fileQuery}
                 onChange={(e) => setFileQuery(e.target.value)}
                 placeholder={copy.searchFiles}
-                className="glass-input w-full pl-9 pr-3 py-2.5 rounded-xl text-xs focus:border-sky-400 focus:outline-none"
+                className="glass-input w-full pl-9 pr-3 py-2.5 rounded-xl text-xs focus:outline-none"
               />
             </div>
           )}
@@ -637,7 +687,7 @@ export default function App() {
                   className="glass-item flex items-center justify-between gap-3 p-3.5 rounded-2xl"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center text-sky-400 shrink-0">
+                    <div className="w-10 h-10 rounded-xl md-accent-pill flex items-center justify-center shrink-0">
                       <FileIcon className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
@@ -650,7 +700,7 @@ export default function App() {
                   </div>
                   <a
                     href={`/api/s/${token}/download/${f.index}`}
-                    className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-sky-400 transition"
+                    className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold md-accent-pill hover:brightness-110 transition"
                   >
                     {copy.download}
                   </a>
@@ -664,7 +714,7 @@ export default function App() {
       {/* Send Tab */}
       {tab === "send" && (
         <section
-          className="ms-tactile-slab p-4 space-y-4"
+          className="glass-panel rounded-3xl p-4 space-y-4"
           onDragOver={(e) => {
             e.preventDefault();
             if (info.allowUpload) setDragActive(true);
@@ -698,13 +748,11 @@ export default function App() {
                 }}
               />
               <div
-                className={`w-full py-7 px-4 rounded-2xl border border-dashed transition flex flex-col items-center gap-3 text-center ${
-                  dragActive
-                    ? "border-emerald-400 bg-emerald-500/15"
-                    : "border-sky-400/40 bg-sky-500/[0.06]"
+                className={`w-full py-7 px-4 rounded-2xl transition flex flex-col items-center gap-3 text-center ${
+                  dragActive ? "md-dropzone-active" : "md-dropzone"
                 }`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                <div className="w-12 h-12 rounded-2xl md-accent-pill flex items-center justify-center">
                   <UploadCloud className="w-6 h-6" />
                 </div>
                 <span className={`text-sm font-semibold ${fgPrimary}`}>
@@ -715,7 +763,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="ms-tactile-white-cta px-5 py-2.5 text-xs"
+                    className="satin-cta px-4 py-2 rounded-xl text-xs font-semibold transition"
                   >
                     {copy.pickFiles}
                   </button>
@@ -724,7 +772,7 @@ export default function App() {
                     onClick={() => folderInputRef.current?.click()}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold glass-item ${fgPrimary}`}
                   >
-                    <FolderUp className="w-3.5 h-3.5 text-sky-400" />
+                    <FolderUp className="w-3.5 h-3.5 md-accent-text" />
                     <span>{copy.pickFolder}</span>
                   </button>
                 </div>
@@ -737,7 +785,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={clearDoneUploads}
-                        className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg glass-item ${fgSecondary}`}
+                        className={`inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg glass-item ${fgSecondary}`}
                       >
                         <Trash2 className="w-3 h-3" />
                         <span>{copy.clearDone}</span>
@@ -779,7 +827,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => cancelUpload(u.localId)}
-                                className="text-xs text-rose-400 px-2.5 py-0.5 rounded-lg bg-rose-500/15 border border-rose-400/25"
+                                className="text-xs font-medium px-2.5 py-0.5 rounded-lg md-danger-pill"
                               >
                                 {copy.cancel}
                               </button>
@@ -788,7 +836,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => retryUpload(u)}
-                                className="inline-flex items-center gap-1 text-xs text-sky-400 px-2.5 py-0.5 rounded-lg bg-sky-500/15 border border-sky-400/30"
+                                className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-lg md-accent-pill"
                               >
                                 <RotateCcw className="w-3 h-3" />
                                 <span>{copy.retry}</span>
@@ -800,12 +848,12 @@ export default function App() {
                           <div
                             className={`h-full transition-all duration-200 ${
                               u.status === "completed"
-                                ? "bg-emerald-400"
+                                ? "bg-emerald-500"
                                 : u.status === "failed"
-                                  ? "bg-rose-400"
+                                  ? "bg-rose-500"
                                   : u.status === "queued"
                                     ? "bg-slate-400/50"
-                                    : "bg-gradient-to-r from-sky-400 to-emerald-400"
+                                    : "bg-gradient-to-r from-[#1E9E99] to-[#5B89C2]"
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -817,9 +865,9 @@ export default function App() {
                           <span
                             className={
                               u.status === "completed"
-                                ? "text-emerald-400 font-medium"
+                                ? "md-ok-text font-semibold"
                                 : u.status === "failed"
-                                  ? "text-rose-400 font-medium"
+                                  ? "md-danger-text font-semibold"
                                   : undefined
                             }
                           >
@@ -827,7 +875,7 @@ export default function App() {
                           </span>
                         </div>
                         {u.error && (
-                          <p className="text-[11px] text-rose-400 break-words">{u.error}</p>
+                          <p className="text-[11px] md-danger-text break-words">{u.error}</p>
                         )}
                       </div>
                     );
@@ -841,20 +889,20 @@ export default function App() {
 
       {/* Text Tab */}
       {tab === "text" && (
-        <section className="ms-tactile-slab p-4 space-y-4">
+        <section className="glass-panel rounded-3xl p-4 space-y-4">
           <form onSubmit={handleSendText} className="space-y-2.5">
             <textarea
               rows={3}
               value={draftText}
               onChange={(e) => setDraftText(e.target.value)}
               placeholder={copy.textPlaceholder}
-              className="glass-input w-full rounded-2xl focus:border-sky-400 focus:outline-none p-3.5 text-sm resize-none"
+              className="glass-input w-full rounded-2xl focus:outline-none p-3.5 text-sm resize-none"
             />
-            {textError && <p className="text-xs text-rose-400">{textError}</p>}
+            {textError && <p className="text-xs md-danger-text">{textError}</p>}
             <button
               type="submit"
               disabled={!draftText.trim()}
-              className="ms-tactile-white-cta w-full py-2.5 text-xs"
+              className="satin-cta w-full py-2.5 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 disabled:opacity-40 transition"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{copy.sendText}</span>
@@ -870,14 +918,14 @@ export default function App() {
                 return (
                   <div key={m.id} className="glass-item p-3.5 rounded-2xl space-y-2">
                     <div className={`flex items-center justify-between text-[11px] ${fgSecondary}`}>
-                      <span className="font-medium text-sky-400">{m.sender}</span>
+                      <span className="font-semibold md-accent-text">{m.sender}</span>
                       <button
                         type="button"
                         onClick={() => copySnippet(m)}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg glass-item ${fgPrimary}`}
                       >
                         {copiedId === m.id ? (
-                          <Check className="w-3 h-3 text-emerald-400" />
+                          <Check className="w-3 h-3 md-ok-text" />
                         ) : (
                           <Copy className="w-3 h-3" />
                         )}
@@ -889,7 +937,7 @@ export default function App() {
                         href={m.content.trim()}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm text-sky-400 underline break-all block"
+                        className="text-sm font-medium md-accent-text underline break-all block"
                       >
                         {m.content}
                       </a>
@@ -905,7 +953,7 @@ export default function App() {
       )}
 
       <footer className={`pt-2 text-center text-[11px] ${fgSecondary}`}>
-        Crafted by <span className="text-sky-400 font-medium">MinStudio</span> · Quốc Minh · Warp Sky-Teal · Tactile Aurora Glass
+        Crafted by <span className="font-semibold md-accent-text">MinStudio</span> · Quốc Minh
       </footer>
     </div>
   );

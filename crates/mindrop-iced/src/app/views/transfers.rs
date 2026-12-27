@@ -1,13 +1,13 @@
 use iced::widget::{button, column, container, progress_bar, row, text, text_input, Space};
 use iced::{Alignment, Element, Length, Padding};
-use minstudio_ui::fonts::{
+use mindrop_kit::fonts::{
     DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
-use minstudio_ui::theme::{
-    badge_pill_style, ghost_btn_style, glass_input_style, glass_progress_style, inset_box_style,
-    tactile_slab_style, tactile_white_cta_style, StudioTheme,
+use mindrop_kit::theme::{
+    badge_pill_style, ghost_btn_style, glass_card_style, glass_input_style, glass_progress_style,
+    inset_box_style, primary_btn_style, StudioTheme,
 };
-use minstudio_ui::widgets::{section_heading, sparkline};
+use mindrop_kit::widgets::{metric_tile, section_heading, sparkline};
 
 use crate::app::format::{
     format_bytes, format_date_time_ms, format_eta, integrity_algo_label, transport_badge,
@@ -39,26 +39,7 @@ impl MinDropApp {
             vec![0.05, 0.05, 0.05, 0.05]
         };
 
-        let slab_metric = |value: String, label: &'static str, highlight: bool| {
-            container(
-                column![
-                    text(value)
-                        .font(MONO_BOLD)
-                        .size(19.0)
-                        .color(if highlight { t.ok_text } else { t.accent_text }),
-                    text(label)
-                        .font(UI_MEDIUM)
-                        .size(11.0)
-                        .color(t.text_secondary),
-                ]
-                .spacing(3),
-            )
-            .width(Length::Fill)
-            .padding(Padding::from([12, 16]))
-            .style(tactile_slab_style(t, false))
-        };
-
-        // 1. Live Throughput Telemetry Slab
+        // 1. Live Throughput Telemetry Card
         let telemetry_card = container(
             column![
                 row![
@@ -71,44 +52,40 @@ impl MinDropApp {
                         },
                     ),
                     Space::new().width(Length::Fill),
-                    container(
-                        text(format!("{}/s", format_bytes(active_bps)))
-                            .font(MONO_BOLD)
-                            .size(12.5)
-                            .color(t.ok_text),
-                    )
-                    .padding(Padding::from([4, 12]))
-                    .style(badge_pill_style(t.ok_bg, t.ok, t.ok_text)),
+                    text(format!("{}/s", format_bytes(active_bps)))
+                        .font(MONO_BOLD)
+                        .size(13.0)
+                        .color(t.accent_text),
                 ]
                 .align_y(Alignment::Center),
                 row![
-                    slab_metric(
+                    metric_tile(
+                        t,
                         format!("{}/s", format_bytes(active_bps)),
                         if self.is_vi { "Tốc độ tức thời" } else { "Live Speed" },
-                        active_bps > 0,
                     ),
-                    slab_metric(
+                    metric_tile(
+                        t,
                         active_count.to_string(),
                         if self.is_vi { "Đang hoạt động" } else { "Active Streams" },
-                        active_count > 0,
                     ),
-                    slab_metric(
+                    metric_tile(
+                        t,
                         self.history.len().to_string(),
                         if self.is_vi { "Lịch sử đã lưu" } else { "Saved History" },
-                        false,
                     ),
                 ]
-                .spacing(12),
-                container(sparkline(t, spark_values, 60.0))
+                .spacing(10),
+                container(sparkline(t, spark_values, 56.0))
                     .width(Length::Fill)
-                    .padding(Padding::from([10, 12]))
+                    .padding(Padding::from([8, 10]))
                     .style(inset_box_style(t)),
             ]
-            .spacing(14),
+            .spacing(12),
         )
         .width(Length::Fill)
-        .padding(20)
-        .style(tactile_slab_style(t, true));
+        .padding(18)
+        .style(glass_card_style(t));
 
         // 2. Active & Recent Session Transfers Card
         let mut active_header = row![
@@ -263,8 +240,8 @@ impl MinDropApp {
                                         .font(UI_SEMIBOLD)
                                         .size(11.0),
                                 )
-                                .padding(Padding::from([6, 13]))
-                                .style(tactile_white_cta_style(t))
+                                .padding(Padding::from([5, 10]))
+                                .style(primary_btn_style(t))
                                 .on_press(Message::ResumeTransfer(tr.id.clone())),
                             )
                             .push(
@@ -299,8 +276,8 @@ impl MinDropApp {
                                     .font(UI_SEMIBOLD)
                                     .size(11.0),
                             )
-                            .padding(Padding::from([6, 13]))
-                            .style(tactile_white_cta_style(t))
+                            .padding(Padding::from([5, 11]))
+                            .style(primary_btn_style(t))
                             .on_press(Message::RetrySendTransfer(tr.id.clone())),
                         );
                     }
@@ -425,8 +402,8 @@ impl MinDropApp {
 
         let active_card = container(active_col)
             .width(Length::Fill)
-            .padding(20)
-            .style(tactile_slab_style(t, true));
+            .padding(18)
+            .style(glass_card_style(t));
 
         // 3. Persistent SQLite Transfer History Card (with search & per-row delete)
         let q = self.history_query.trim().to_ascii_lowercase();
@@ -485,6 +462,7 @@ impl MinDropApp {
                 },
                 &self.history_query,
             )
+            .size(12.5)
             .on_input(Message::HistorySearchChanged)
             .padding(Padding::from([8, 12]))
             .style(glass_input_style(t)),
@@ -608,8 +586,8 @@ impl MinDropApp {
 
         let history_card = container(history_col)
             .width(Length::Fill)
-            .padding(20)
-            .style(tactile_slab_style(t, false));
+            .padding(18)
+            .style(glass_card_style(t));
 
         column![telemetry_card, active_card, history_card]
             .spacing(16)

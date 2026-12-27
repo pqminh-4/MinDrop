@@ -1,7 +1,7 @@
 //! MinDrop MinSetup — Split-Hero Pure Rust Iced 0.14 Self-Extracting Installer & Uninstaller
-//! Aligned with MinDesign v2 (`03-minsetup-and-chrome.md`):
-//! - Left 40%: Warp Sky-Teal Luminous Aurora + Origami M + MinDrop Squircle + Crafted by MinStudio · Quốc Minh
-//! - Right 60%: Per-User (No UAC) / All Users (Program Files), live liquid-glass progress bar, BLAKE3 & SHA-256 verification badges.
+//! macOS Sequoia / Arc Tactile Craft (Aegean Teal + Sky Slate):
+//! - Left 40%: Calm Aegean Slate backdrop + MinLogo v2.0 + Crafted by MinStudio · Quốc Minh
+//! - Right 60%: Per-User (No UAC) / All Users (Program Files), live progress bar, BLAKE3 & SHA-256 verification badges.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -24,16 +24,16 @@ use mindrop_setup::win_ops::{
     run_uninstall_blocking, schedule_temp_self_cleanup, try_spawn_temp_uninstaller,
     ExistingInstall, InstallOptions, InstallScope, SetupCliArgs, PRODUCT_VERSION,
 };
-use minstudio_ui::chrome::{crafted_by_badge, minstudio_logo};
-use minstudio_ui::fonts::{
+use mindrop_kit::chrome::{crafted_by_badge, logo_handle, minstudio_logo};
+use mindrop_kit::fonts::{
     DISPLAY_BOLD, DISPLAY_SEMIBOLD, MONO_BOLD, MONO_MEDIUM, UI_MEDIUM, UI_REGULAR, UI_SEMIBOLD,
 };
-use minstudio_ui::shaders::aurora_backdrop;
-use minstudio_ui::theme::{
+use mindrop_kit::shaders::aurora_backdrop;
+use mindrop_kit::theme::{
     badge_pill_style, ghost_btn_style, glass_card_style, glass_elevated_style, glass_input_style,
     glass_progress_style, inset_box_style, primary_btn_style, window_shell_style, StudioTheme,
 };
-use minstudio_ui::{AppId, ThemeMode};
+use mindrop_kit::{AppId, ThemeMode};
 use tokio::sync::mpsc;
 
 const APP_ICON_PNG_BYTES: &[u8] = include_bytes!("../../mindrop-iced/assets/mindrop.png");
@@ -78,16 +78,16 @@ fn main() -> iced::Result {
 
     if cli.smoke_test {
         for mode in [
-            ThemeMode::ObsidianAurora,
-            ThemeMode::LuminousPearl,
-            ThemeMode::OpticalLite,
+            ThemeMode::SequoiaDark,
+            ThemeMode::WarmPorcelain,
+            ThemeMode::SolidLite,
         ] {
             let t = StudioTheme::new(AppId::MinDrop, mode, None);
             assert_eq!(t.palette.app, AppId::MinDrop);
         }
         assert!(load_setup_icon().is_some());
         println!(
-            "mindrop-setup v{PRODUCT_VERSION} smoke-test OK: Split-Hero MinSetup (Warp Sky-Teal, BLAKE3 + SHA-256 LZMA2 SFX)."
+            "mindrop-setup v{PRODUCT_VERSION} smoke-test OK: Split-Hero MinSetup (Sequoia Aegean, BLAKE3 + SHA-256 LZMA2 SFX)."
         );
         return Ok(());
     }
@@ -130,7 +130,7 @@ fn main() -> iced::Result {
         ..window::Settings::default()
     });
 
-    for font_bytes in minstudio_ui::fonts::ALL_FONT_BYTES {
+    for font_bytes in mindrop_kit::fonts::ALL_FONT_BYTES {
         app_builder = app_builder.font(*font_bytes);
     }
 
@@ -283,9 +283,9 @@ impl SetupApp {
 
         let app = Self {
             cli: cli.clone(),
-            theme_mode: ThemeMode::ObsidianAurora,
+            theme_mode: ThemeMode::SequoiaDark,
             vi,
-            logo: image::Handle::from_bytes(APP_ICON_PNG_BYTES.to_vec()),
+            logo: logo_handle(),
             footer,
             screen,
             custom_expanded: false,
@@ -351,7 +351,11 @@ impl SetupApp {
                 window::oldest().and_then(window::close)
             }
             Message::CycleTheme => {
-                self.theme_mode = self.theme_mode.next();
+                self.theme_mode = match self.theme_mode {
+                    ThemeMode::SequoiaDark => ThemeMode::WarmPorcelain,
+                    ThemeMode::WarmPorcelain => ThemeMode::SolidLite,
+                    ThemeMode::SolidLite => ThemeMode::SequoiaDark,
+                };
                 Task::none()
             }
             Message::ToggleLanguage => {
@@ -724,7 +728,7 @@ impl SetupApp {
                 .color(t.text_primary),
             Space::new().width(Length::Fill),
             container(
-                text("Warp Sky-Teal")
+                text("P2P QUIC")
                     .font(MONO_MEDIUM)
                     .size(9.5)
                     .color(t.accent_text),
@@ -960,6 +964,7 @@ impl SetupApp {
                     column![
                         row![
                             text_input(r"C:\Program Files\MinDrop", &self.install_dir)
+                                .size(12.5)
                                 .on_input(Message::InstallDirChanged)
                                 .padding(Padding::from([7, 10]))
                                 .style(glass_input_style(t)),

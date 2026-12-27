@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.1.0; leave empty to use Cargo.toml version)'
+        description: 'Release tag (e.g. v2.2.0; leave empty to use Cargo.toml version)'
         required: false
         type: string
       prerelease:
@@ -61,7 +61,7 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
-          version: 10
+          version: 12
 
       - name: Setup Node 22
         uses: actions/setup-node@v4
@@ -80,11 +80,15 @@ jobs:
 
       - name: Build web-portal, lint, test & pack Split-Hero MinSetup installer
         shell: pwsh
+        env:
+          MINDROP_RELEASE_ED25519_KEY: ${{ secrets.MINDROP_RELEASE_ED25519_KEY }}
         run: |
           .\scripts\build-release.ps1 -Repo "${{ github.repository }}" -Locked
 
-      - name: Cross-verify latest.json SHA-256 against packaged installer
+      - name: Cross-verify latest.json SHA-256 & Ed25519 signature against packaged installer
         shell: pwsh
+        env:
+          HAS_ED25519_KEY: ${{ secrets.MINDROP_RELEASE_ED25519_KEY != '' }}
         run: |
           $ver = "${{ steps.meta.outputs.version }}"
           $setupPath = "dist-native/MinDrop_${ver}_x64-setup.exe"
@@ -96,6 +100,9 @@ jobs:
           }
           if ($manifest.windowsX64.sha256 -ne $actualHash) {
             throw "latest.json sha256 mismatch: expected $actualHash, got $($manifest.windowsX64.sha256)"
+          }
+          if ($env:HAS_ED25519_KEY -eq "true" -and $manifest.windowsX64.ed25519Signature.Length -ne 128) {
+            throw "latest.json missing valid 128-hex Ed25519 signature despite MINDROP_RELEASE_ED25519_KEY being configured"
           }
           Write-Host "Cross-verification OK: v$ver ($actualHash)"
 
@@ -115,7 +122,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "MinDrop ${{ steps.meta.outputs.tag }} — VisionOS Tactile Aurora Glass (Pure Rust Native)"
+          name: "MinDrop ${{ steps.meta.outputs.tag }} — Sequoia Aegean Teal (Pure Rust Native)"
           body_path: dist-native/RELEASE_NOTES.md
           prerelease: ${{ inputs.prerelease == true }}
           make_latest: ${{ inputs.prerelease != true }}

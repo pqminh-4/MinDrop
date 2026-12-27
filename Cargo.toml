@@ -2,19 +2,16 @@
 resolver = "2"
 members = [
     "crates/mindrop-core",
+    "crates/mindrop-kit",
     "crates/mindrop-iced",
     "crates/mindrop-setup",
 ]
 
 [workspace.package]
-version = "2.1.0"
+version = "2.2.0"
 edition = "2021"
 authors = ["MinStudio · Quốc Minh"]
 
 [profile.release]
 strip = true
 opt-level = 3
-
-[patch.crates-io]
-iced_wgpu = { path = "vendor/mindesign/crates/iced_wgpu" }
-iced_winit = { path = "vendor/mindesign/crates/iced_winit" }

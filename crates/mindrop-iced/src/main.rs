@@ -5,7 +5,7 @@ mod engine;
 mod platform;
 
 use app::MinDropApp;
-use minstudio_ui::{AppId, LayoutPreset, StudioTheme, ThemeMode};
+use mindrop_kit::{AppId, StudioTheme, ThemeMode};
 
 fn main() -> iced::Result {
     let _ = tracing_subscriber::fmt()
@@ -15,11 +15,11 @@ fn main() -> iced::Result {
     let args: Vec<String> = std::env::args().collect();
 
     if args.iter().any(|a| a == "--smoke-test") {
-        let preset = LayoutPreset::default_for_app(AppId::MinDrop);
-        assert_eq!(preset, LayoutPreset::TactileAurora);
-        let initial_dock = preset.initial_dock_state();
-        assert!(!initial_dock.pinned && initial_dock.width > 0.0);
-        for mode in ThemeMode::ALL {
+        for mode in [
+            ThemeMode::SequoiaDark,
+            ThemeMode::WarmPorcelain,
+            ThemeMode::SolidLite,
+        ] {
             let t = StudioTheme::new(AppId::MinDrop, mode, None);
             assert_eq!(t.palette.app, AppId::MinDrop);
         }
@@ -30,38 +30,60 @@ fn main() -> iced::Result {
         let (pos, sz) = platform::compute_shelf_snap_geometry("right", false, Some(1.0));
         assert!(sz.width > 0.0 && sz.height > 0.0 && pos.x >= 0.0);
         println!(
-            "mindrop-iced v{} smoke-test OK: AppId::MinDrop (Warp Sky-Teal) x 5 modes · MinDesign v3.2 Option 4 ({}) + {} embedded fonts + icon + edge-snap.",
+            "mindrop-iced v{} smoke-test OK: AppId::MinDrop (Sequoia Aegean) x 3 modes + {} embedded fonts + icon + edge-snap.",
             env!("CARGO_PKG_VERSION"),
-            preset.label_en(),
-            minstudio_ui::fonts::ALL_FONT_BYTES.len()
+            mindrop_kit::fonts::ALL_FONT_BYTES.len()
         );
         return Ok(());
     }
 
-    let start_minimized = args.iter().any(|a| a == "--minimized");
+    let mut qa_capture_path: Option<std::path::PathBuf> = None;
+    let mut qa_light = false;
+    let mut i = 1;
+    while i < args.len() {
+        if args[i] == "--qa-capture" && i + 1 < args.len() {
+            qa_capture_path = Some(std::path::PathBuf::from(&args[i + 1]));
+            i += 2;
+            continue;
+        }
+        if args[i] == "--qa-light" {
+            qa_light = true;
+        }
+        i += 1;
+    }
 
-    // Enforce Single-Instance: if already running, wake the existing Dashboard and exit cleanly.
-    let Some(_single_instance_guard) = platform::SingleInstanceGuard::try_acquire(!start_minimized)
-    else {
-        return Ok(());
+    let start_minimized = args.iter().any(|a| a == "--minimized") && qa_capture_path.is_none();
+
+    // Enforce Single-Instance in normal mode (skip during automated QA capture).
+    let _single_instance_guard = if qa_capture_path.is_none() {
+        let Some(guard) = platform::SingleInstanceGuard::try_acquire(!start_minimized) else {
+            return Ok(());
+        };
+        Some(guard)
+    } else {
+        None
     };
 
     // Start native Windows System Tray + 30 Hz Edge-Drag / Alt+Shift+D Hotkey watcher.
-    let _platform = platform::init_platform_runtime(true);
+    let _platform = if qa_capture_path.is_none() {
+        Some(platform::init_platform_runtime(true))
+    } else {
+        None
+    };
 
+    let qa_for_boot = qa_capture_path.clone();
     let mut daemon_builder = iced::daemon(
-        move || MinDropApp::boot(start_minimized),
+        move || MinDropApp::boot(start_minimized, qa_for_boot.clone(), qa_light),
         MinDropApp::update,
         MinDropApp::view,
     )
     .title(MinDropApp::title)
     .theme(MinDropApp::theme)
-    .style(MinDropApp::style)
     .subscription(MinDropApp::subscription)
-    .default_font(minstudio_ui::fonts::UI_REGULAR)
+    .default_font(mindrop_kit::fonts::UI_REGULAR)
     .antialiasing(true);
 
-    for font_bytes in minstudio_ui::fonts::ALL_FONT_BYTES {
+    for font_bytes in mindrop_kit::fonts::ALL_FONT_BYTES {
         daemon_builder = daemon_builder.font(*font_bytes);
     }
 

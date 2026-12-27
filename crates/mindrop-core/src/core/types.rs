@@ -5,15 +5,7 @@ fn default_true() -> bool {
 }
 
 fn default_theme() -> String {
-    "vision_glass".to_string()
-}
-
-fn default_backdrop_frost() -> f32 {
-    0.24
-}
-
-fn default_menu_expanded_frost() -> f32 {
-    0.90
+    "sequoia_dark".to_string()
 }
 
 fn default_language() -> String {
@@ -34,14 +26,8 @@ pub struct AppSettings {
     pub device_name: String,
     pub download_dir: String,
     pub lan_only: bool,
-    pub theme: String,        // "vision_glass" | "vision_glass_light" | "obsidian" | "frost" | "lite"
+    pub theme: String,        // "sequoia_dark" | "warm_porcelain" | "solid_lite" (legacy: "obsidian" | "frost" | "lite")
     pub language: String,     // "vi" | "en"
-    #[serde(default = "default_backdrop_frost")]
-    pub backdrop_frost: f32,
-    #[serde(default = "default_menu_expanded_frost")]
-    pub menu_expanded_frost: f32,
-    #[serde(default)]
-    pub clear_glass: bool,
     pub shelf_side: String,   // "right" | "left"
     pub shelf_enabled: bool,
     pub shelf_auto_wake: bool,
@@ -60,9 +46,6 @@ impl Default for AppSettings {
             lan_only: false,
             theme: default_theme(),
             language: default_language(),
-            backdrop_frost: default_backdrop_frost(),
-            menu_expanded_frost: default_menu_expanded_frost(),
-            clear_glass: false,
             shelf_side: default_shelf_side(),
             shelf_enabled: default_true(),
             shelf_auto_wake: default_true(),
@@ -81,11 +64,8 @@ impl AppSettings {
             device_name,
             download_dir,
             lan_only: false,
-            theme: default_theme(),
+            theme: "sequoia_dark".to_string(),
             language: "vi".to_string(),
-            backdrop_frost: default_backdrop_frost(),
-            menu_expanded_frost: default_menu_expanded_frost(),
-            clear_glass: false,
             shelf_side: "right".to_string(),
             shelf_enabled: true,
             shelf_auto_wake: true,
@@ -298,6 +278,10 @@ pub struct ReleaseAssetInfo {
     pub sha256: String,
     pub size_bytes: u64,
     pub file_name: String,
+    /// Hex (128 chars) or Base64-encoded 64-byte Ed25519 signature over the canonical
+    /// `mindrop-release-v1` manifest payload binding version, filename, size, sha256 & URL.
+    #[serde(default)]
+    pub ed25519_signature: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -322,8 +306,12 @@ pub struct ReleaseManifest {
 pub struct UpdateCheckResult {
     pub current_version: String,
     pub latest_version: String,
+    #[serde(default)]
+    pub min_supported_version: String,
     pub update_available: bool,
     pub mandatory: bool,
+    #[serde(default)]
+    pub signature_verified: bool,
     pub notes_vi: String,
     pub notes_en: String,
     pub release_page_url: String,

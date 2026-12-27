@@ -1,31 +1,20 @@
 use chrono::{Local, TimeZone};
-use minstudio_ui::ThemeMode;
+use mindrop_kit::ThemeMode;
 
 pub fn next_theme_mode(mode: ThemeMode) -> ThemeMode {
-    mode.next()
+    match mode {
+        ThemeMode::SequoiaDark => ThemeMode::WarmPorcelain,
+        ThemeMode::WarmPorcelain => ThemeMode::SolidLite,
+        ThemeMode::SolidLite => ThemeMode::SequoiaDark,
+    }
 }
 
 pub fn theme_mode_from_str(raw: &str) -> ThemeMode {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "vision" | "vision_glass" | "visionglass" => ThemeMode::VisionGlass,
-        "vision_light" | "vision_glass_light" | "visionglasslight" | "mist" => {
-            ThemeMode::VisionGlassLight
-        }
-        "obsidian" | "obsidian_aurora" | "dark" => ThemeMode::ObsidianAurora,
-        "frost" | "pearl" | "light" | "luminous_pearl" => ThemeMode::LuminousPearl,
-        "lite" | "optical_lite" => ThemeMode::OpticalLite,
-        _ => ThemeMode::VisionGlass,
-    }
+    ThemeMode::from_config_str(raw)
 }
 
 pub fn theme_mode_to_str(mode: ThemeMode) -> &'static str {
-    match mode {
-        ThemeMode::VisionGlass => "vision_glass",
-        ThemeMode::VisionGlassLight => "vision_glass_light",
-        ThemeMode::ObsidianAurora => "obsidian",
-        ThemeMode::LuminousPearl => "frost",
-        ThemeMode::OpticalLite => "lite",
-    }
+    mode.as_config_str()
 }
 
 pub fn ttl_minutes_from_index(idx: usize) -> Option<u32> {
@@ -129,27 +118,35 @@ pub fn is_http_url(raw: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use minstudio_ui::{AppId, StudioTheme};
+    use mindrop_kit::{AppId, StudioTheme};
 
     #[test]
-    fn cycles_and_serializes_all_five_mindesign_modes_for_mindrop() {
-        let m1 = next_theme_mode(ThemeMode::VisionGlass);
-        assert_eq!(m1, ThemeMode::VisionGlassLight);
+    fn cycles_and_serializes_all_three_sequoia_modes_with_legacy_compat() {
+        let m1 = next_theme_mode(ThemeMode::SequoiaDark);
+        assert_eq!(m1, ThemeMode::WarmPorcelain);
         let m2 = next_theme_mode(m1);
-        assert_eq!(m2, ThemeMode::ObsidianAurora);
+        assert_eq!(m2, ThemeMode::SolidLite);
         let m3 = next_theme_mode(m2);
-        assert_eq!(m3, ThemeMode::LuminousPearl);
-        let m4 = next_theme_mode(m3);
-        assert_eq!(m4, ThemeMode::OpticalLite);
-        let m5 = next_theme_mode(m4);
-        assert_eq!(m5, ThemeMode::VisionGlass);
+        assert_eq!(m3, ThemeMode::SequoiaDark);
 
-        for mode in ThemeMode::ALL {
+        for mode in [
+            ThemeMode::SequoiaDark,
+            ThemeMode::WarmPorcelain,
+            ThemeMode::SolidLite,
+        ] {
             let s = theme_mode_to_str(mode);
             assert_eq!(theme_mode_from_str(s), mode);
             let st = StudioTheme::new(AppId::MinDrop, mode, None);
             assert_eq!(st.palette.app, AppId::MinDrop);
         }
+
+        // Backward-compatibility with legacy saved user settings
+        assert_eq!(theme_mode_from_str("obsidian"), ThemeMode::SequoiaDark);
+        assert_eq!(theme_mode_from_str("ObsidianAurora"), ThemeMode::SequoiaDark);
+        assert_eq!(theme_mode_from_str("frost"), ThemeMode::WarmPorcelain);
+        assert_eq!(theme_mode_from_str("LuminousPearl"), ThemeMode::WarmPorcelain);
+        assert_eq!(theme_mode_from_str("lite"), ThemeMode::SolidLite);
+        assert_eq!(theme_mode_from_str("OpticalLite"), ThemeMode::SolidLite);
     }
 
     #[test]

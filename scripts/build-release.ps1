@@ -4,7 +4,7 @@
     Split-Hero `MinSetup` Single-File LZMA2/BLAKE3/SHA-256 SFX Installer.
 
     Always builds `web-portal` FIRST so `rust-embed` in `mindrop-core` embeds the
-    latest MinDesign v2 Warp Sky-Teal mobile portal bundle!
+    latest Sequoia Aegean Teal mobile portal bundle!
 #>
 param(
     [switch]$SkipPortalBuild,
@@ -19,6 +19,11 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $Root
+
+$LockArgs = @()
+if ($Locked) {
+    $LockArgs = @("--locked")
+}
 
 function Invoke-SmokeTest {
     param(
@@ -40,9 +45,9 @@ if (-not $VerMatch.Success) {
 $Version = $VerMatch.Groups[1].Value
 Write-Host "==> Building MinDrop v$Version (Pure Rust Iced 0.14 + MinSetup Split-Hero)" -ForegroundColor Cyan
 
-# 2. Build web-portal FIRST so rust-embed embeds the latest CSS v2 portal assets
+# 2. Build web-portal FIRST so rust-embed embeds the latest Sequoia Aegean Teal portal assets
 if (-not $SkipPortalBuild) {
-    Write-Host "==> [1/6] Typechecking & building web-portal (React 19 + Tailwind v4 MinDesign v2)..." -ForegroundColor Cyan
+    Write-Host "==> [1/6] Typechecking & building web-portal (React 19 + Tailwind v4 Sequoia Aegean Teal)..." -ForegroundColor Cyan
     $PortalDir = Join-Path $Root "web-portal"
     if (-not (Test-Path (Join-Path $PortalDir "node_modules"))) {
         pnpm --dir $PortalDir install --frozen-lockfile
@@ -50,6 +55,10 @@ if (-not $SkipPortalBuild) {
     }
     pnpm --dir $PortalDir exec tsc --noEmit
     if ($LASTEXITCODE -ne 0) { throw "web-portal TypeScript typecheck failed" }
+    if (-not $SkipTests) {
+        pnpm --dir $PortalDir test
+        if ($LASTEXITCODE -ne 0) { throw "web-portal Vitest unit tests failed" }
+    }
     pnpm --dir $PortalDir build
     if ($LASTEXITCODE -ne 0) { throw "web-portal build failed" }
 } else {
@@ -59,11 +68,6 @@ if (-not $SkipPortalBuild) {
 $PortalIndex = Join-Path $Root "web-portal\dist\index.html"
 if (-not (Test-Path $PortalIndex)) {
     throw "Missing web-portal/dist/index.html — rust-embed requires built web-portal assets"
-}
-
-$LockArgs = @()
-if ($Locked) {
-    $LockArgs = @("--locked")
 }
 
 # 3. Run full Rust workspace clippy & tests
@@ -121,6 +125,9 @@ if (-not $SkipInstaller) {
     if ($LASTEXITCODE -ne 0) { throw "mindrop-packager failed" }
     if (-not (Test-Path $SetupExe)) { throw "Missing packaged setup: $SetupExe" }
 
+    # Verify the packed SFX installer boots cleanly in headless smoke-test mode
+    Invoke-SmokeTest -ExePath $SetupExe -Label $SetupFileName
+
     if (-not [string]::IsNullOrWhiteSpace($CertPfxPath) -and (Test-Path $CertPfxPath)) {
         $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue
         if ($signtool) {
@@ -130,9 +137,6 @@ if (-not $SkipInstaller) {
             Write-Warning "signtool.exe not found — skipped Authenticode signing."
         }
     }
-
-    # Verify the packed SFX installer stub boots cleanly in headless smoke-test mode
-    Invoke-SmokeTest -ExePath $SetupExe -Label $SetupFileName
 
     $SetupHash = (Get-FileHash -Path $SetupExe -Algorithm SHA256).Hash.ToLowerInvariant()
     $AppHash = (Get-FileHash -Path (Join-Path $StageDir "MinDrop.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -144,21 +148,35 @@ if (-not $SkipInstaller) {
     $ShaContent = "$SetupHash  $SetupFileName`n$AppHash  win-x64/MinDrop.exe`n"
     [System.IO.File]::WriteAllText($ShaSumsPath, $ShaContent, $Utf8NoBom)
 
-    $NotesVi = "- Giao diện MinDesign v3.2 Tactile Aurora Glass (Option 4) không viền với kính mờ xuyên thấu Windows 11 thật (DX12 DirectComposition + WS_EX_NOREDIRECTIONBITMAP) và lớp bảo vệ WM_STYLECHANGING chống bóng nút _ [] x khi phóng to/khôi phục.`n- Đưa toàn bộ 5 chế độ hiển thị, Độ mờ nền & Độ đục Dock vào Cài đặt; giữ trọn bộ lõi truyền P2P QUIC 50GB+ Pause/Resume 2 chiều, Khay Kính nổi bám mép, Cổng QR Web 2 chiều (RFC 5987, upload nối tiếp 4 MiB), Quick Tunnel 4G/5G ghim SHA-256 và Tự động Cập nhật trong ứng dụng."
-    $NotesEn = "- MinDesign v3.2 Tactile Aurora Glass (Option 4) borderless UI with true Windows 11 see-through frosted glass (DX12 DirectComposition + WS_EX_NOREDIRECTIONBITMAP) and Win32 WM_STYLECHANGING frameless maximize guard.`n- Moved all 5 glass modes, Backdrop Frost, and Dock Opacity into Settings; preserves 50GB+ P2P QUIC transfers with 2-way Pause/Resume, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987, 4 MiB resumable upload), SHA-256 pinned 4G/5G Quick Tunnel, and in-app SHA-256 Auto-Updater."
+    $MinSupported = "2.0.0"
+    $AssetUrl = "https://github.com/$Repo/releases/download/v$Version/$SetupFileName"
+    $Ed25519Sig = ""
+    if (-not [string]::IsNullOrWhiteSpace($env:MINDROP_RELEASE_ED25519_KEY)) {
+        Write-Host "    Signing latest.json manifest asset with Ed25519..." -ForegroundColor Cyan
+        $Ed25519Sig = (& $PackagerExe --sign-manifest --key-env MINDROP_RELEASE_ED25519_KEY --version $Version --min-supported $MinSupported --file-name $SetupFileName --size-bytes $SetupSizeBytes --sha256 $SetupHash --url $AssetUrl).Trim()
+        if ($LASTEXITCODE -ne 0 -or $Ed25519Sig.Length -ne 128) {
+            throw "Ed25519 manifest signing failed"
+        }
+    } else {
+        Write-Warning "MINDROP_RELEASE_ED25519_KEY not set — latest.json ed25519Signature left empty."
+    }
+
+    $NotesVi = "- MinDrop v$Version Pure Rust Native Iced 0.14 (Sequoia Aegean Teal · mindrop-kit độc lập): truyền P2P QUIC 50GB+ có Pause/Resume 2 chiều & kiểm tra dung lượng đĩa, Win11 WM_STYLECHANGING borderless maximize guard, Khay Kính nổi bám mép, Cổng QR Web 2 chiều đồng bộ tệp trực tiếp (RFC 5987, upload nối tiếp 4 MiB, kéo thả thư mục & Dark/Light theo hệ thống), Quick Tunnel 4G/5G ghim SHA-256, Tự động Cập nhật xác minh chữ ký Ed25519 + SHA-256 & bộ cài Split-Hero MinSetup."
+    $NotesEn = "- MinDrop v$Version Pure Rust Native Iced 0.14 (Sequoia Aegean Teal · standalone mindrop-kit): 50GB+ P2P QUIC transfers with 2-way Pause/Resume & disk pre-check, Win11 WM_STYLECHANGING borderless maximize guard, Floating Edge Glass Shelf, live-syncing 2-way QR Web Portal (RFC 5987 Unicode filenames, 4 MiB resumable upload, folder drag-and-drop & system-aware Light/Dark theme), SHA-256 pinned 4G/5G Quick Tunnel, in-app Ed25519 + SHA-256 Auto-Updater & Split-Hero MinSetup."
 
     $Manifest = [ordered]@{
         version             = $Version
         publishedAt         = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-        minSupportedVersion = "2.0.0"
+        minSupportedVersion = $MinSupported
         notesVi             = $NotesVi
         notesEn             = $NotesEn
         releasePageUrl      = "https://github.com/$Repo/releases/tag/v$Version"
         windowsX64          = [ordered]@{
-            url       = "https://github.com/$Repo/releases/download/v$Version/$SetupFileName"
-            sha256    = $SetupHash
-            sizeBytes = $SetupSizeBytes
-            fileName  = $SetupFileName
+            url              = $AssetUrl
+            sha256           = $SetupHash
+            sizeBytes        = $SetupSizeBytes
+            fileName         = $SetupFileName
+            ed25519Signature = $Ed25519Sig
         }
     }
     $ManifestPath = Join-Path $DistRoot "latest.json"
@@ -166,7 +184,7 @@ if (-not $SkipInstaller) {
 
     $ReleaseNotesPath = Join-Path $DistRoot "RELEASE_NOTES.md"
     $ReleaseNotes = @"
-## MinDrop v$Version — VisionOS Tactile Aurora Glass (Pure Rust Iced 0.14)
+## MinDrop v$Version — Sequoia Aegean Teal (Pure Rust Native Iced 0.14)
 
 ### Điểm nổi bật (Tiếng Việt)
 $NotesVi
@@ -176,17 +194,10 @@ $NotesEn
 
 ---
 
-### Tệp đính kèm / Release Assets (Windows 10/11 x64)
-- **``$SetupFileName``** *(Khuyên dùng / Recommended — $SetupSizeMb MB)*: Bộ cài đặt 1 tệp thuần Rust **MinSetup** (LZMA2 + BLAKE3 + SHA-256), hỗ trợ cài 0-UAC cho người dùng hiện tại hoặc toàn máy, kèm trình gỡ cài đặt sạch.
-- **``MinDrop.exe``** *($AppSizeMb MB)*: Bản Portable đơn tệp thuần Rust (chạy ngay, không cần cài đặt).
-- **``SHA256SUMS.txt``**: Bảng mã kiểm tra toàn vẹn SHA-256.
-- **``latest.json``**: Manifest cho hệ thống Tự động Cập nhật trong ứng dụng.
-
-### SHA-256 Checksums
-``````text
-$SetupHash  $SetupFileName
-$AppHash  win-x64/MinDrop.exe
-``````
+### Release Assets (Windows 10/11 x64)
+- **$SetupFileName** ($SetupSizeMb MB) — Split-Hero MinSetup SFX Installer (LZMA2 + BLAKE3 + SHA-256)
+- **MinDrop.exe** ($AppSizeMb MB) — Standalone Pure Rust Portable Binary
+- **SHA256SUMS.txt** & **latest.json** (Ed25519 + SHA-256 verified manifest)
 "@
     [System.IO.File]::WriteAllText($ReleaseNotesPath, $ReleaseNotes, $Utf8NoBom)
 
@@ -195,7 +206,10 @@ $AppHash  win-x64/MinDrop.exe
     Write-Host "  Portable EXE : $StageDir\MinDrop.exe ($AppSizeMb MB)" -ForegroundColor Green
     Write-Host "  MinSetup SFX : $SetupExe ($SetupSizeMb MB)" -ForegroundColor Green
     Write-Host "  SHA-256      : $SetupHash" -ForegroundColor DarkCyan
+    if (-not [string]::IsNullOrWhiteSpace($Ed25519Sig)) {
+        Write-Host "  Ed25519 Sig  : $($Ed25519Sig.Substring(0, 24))..." -ForegroundColor DarkCyan
+    }
     Write-Host "  Checksums    : $ShaSumsPath" -ForegroundColor DarkCyan
     Write-Host "  Manifest     : $ManifestPath" -ForegroundColor DarkCyan
-    Write-Host "  ReleaseNotes : $ReleaseNotesPath" -ForegroundColor DarkCyan
+    Write-Host "  Notes        : $ReleaseNotesPath" -ForegroundColor DarkCyan
 }

@@ -191,3 +191,50 @@ export function formatBytes(bytes: number): string {
   const val = bytes / Math.pow(k, i);
   return `${val >= 100 || i === 0 ? val.toFixed(0) : val.toFixed(val >= 10 ? 1 : 2)} ${units[i]}`;
 }
+
+/**
+ * Percent-encodes a UTF-8 filename per RFC 5987 (`attr-char` safe set) so Unicode
+ * filenames (e.g. Vietnamese diacritics) survive HTTP headers without corruption.
+ */
+export function encodeRfc5987Value(input: string): string {
+  return encodeURIComponent(input).replace(
+    /[!'()*]/g,
+    (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
+/**
+ * Formats an RFC 5987 `Content-Disposition: attachment` header with an ASCII fallback
+ * and UTF-8 `filename*` parameter matching `mindrop-core/src/webshare/server.rs`.
+ */
+export function buildRfc5987ContentDisposition(fileName: string): string {
+  const clean = fileName.replace(/[\r\n]/g, "").trim() || "download";
+  const asciiFallback =
+    clean
+      .replace(/[^\x20-\x7E]/g, "_")
+      .replace(/["\\]/g, "_")
+      .trim() || "download";
+  return `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeRfc5987Value(clean)}`;
+}
+
+/**
+ * Extracts the filename from a `Content-Disposition` header, preferring RFC 5987
+ * `filename*=UTF-8''...` over the legacy ASCII `filename="..."` parameter.
+ */
+export function parseContentDispositionFilename(header: string): string | null {
+  if (!header) return null;
+  const extMatch = header.match(/filename\*\s*=\s*(?:UTF-8|utf-8)''([^;\r\n]+)/);
+  if (extMatch && extMatch[1]) {
+    try {
+      return decodeURIComponent(extMatch[1].trim());
+    } catch {
+      return extMatch[1].trim();
+    }
+  }
+  const quotedMatch = header.match(/filename\s*=\s*"([^"]+)"/i);
+  if (quotedMatch && quotedMatch[1]) {
+    return quotedMatch[1];
+  }
+  const bareMatch = header.match(/filename\s*=\s*([^;\r\n]+)/i);
+  return bareMatch && bareMatch[1] ? bareMatch[1].trim() : null;
+}
